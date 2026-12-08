@@ -18,7 +18,7 @@ struct Cause: Equatable, Identifiable {
     }
 
     /// Dove si sistema, se l'app ha un attrezzo per farlo.
-    enum Tool: Equatable { case space, memory, cpu, startup, keyboard }
+    enum Tool: Equatable { case space, memory, cpu, startup, keyboard, maintenance }
 
     var id: String
     var severity: Severity
@@ -93,7 +93,7 @@ struct Diagnosis: Equatable {
                                 title: L("%@ lavora al %d%% da %d min", p.name, Int(p.cpu.rounded()), minutes),
                                 evidence: L("È %@ (PID %d).", p.kind, Int(p.pid)),
                                 advice: hint(forProcess: p.name, isMacOS: p.isMacOS),
-                                tool: p.isMacOS ? nil : (p.appName != nil ? .cpu : .startup),
+                                tool: p.name == "apfsd" ? .maintenance : (p.isMacOS ? nil : (p.appName != nil ? .cpu : .startup)),
                                 weight: 80 + p.cpu / 10))
         }
 
@@ -196,6 +196,8 @@ struct Diagnosis: Equatable {
             return L("È Foto che analizza la libreria: lavora soprattutto a Mac inattivo, poi si ferma.")
         case "assistant_service", "assistantd", "siriactionsd", "siriknowledged":
             return L("È un servizio di Siri e della dettatura: se resta così per ore, un riavvio lo sistema senza perdere dati.")
+        case "apfsd":
+            return L("È APFS che lavora sui dischi: di solito la deframmentazione automatica di un disco meccanico, che può durare ore. Attrezzi › Manutenzione mostra quale disco e come spegnerla.")
         case "backupd":
             return L("È Time Machine: finisce da solo.")
         case "softwareupdated":

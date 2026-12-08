@@ -3,6 +3,22 @@
 Formato: `## <versione> · <data>`, poi `### Novità`, `### Miglioramenti`, `### Correzioni`, una riga `- ` per
 cambiamento. L'app mostra la sezione della sua versione in Impostazioni › Aggiornamenti (Sources/App/Changelog.swift).
 
+## 0.8.0 · 2026-12-08
+
+Nuovo attrezzo Manutenzione: dischi, installer dimenticati, fuso orario e prova della rete.
+
+### Novità
+- **Attrezzi › Manutenzione.** I dischi montati con a cosa servono (sistema, dati, Windows, EFI, installer, chiavette), spazio libero e cosa sistemare. Si apre anche da "Perché è lento?".
+- **Deframmentazione APFS.** Se è accesa su un disco meccanico, il processo apfsd può tenere la CPU alta per ore: lo dice "Perché è lento?" e Manutenzione mostra quale disco e come spegnerla.
+- **Spotlight per disco.** Quali dischi di dati vengono indicizzati, e come toglierli se contengono solo film o archivi.
+- **Installer di macOS dimenticati.** "Install macOS …" e InstallAssistant.pkg rimasti su tutti i dischi, con il peso e "Sposta nel Cestino" con conferma. Le partizioni di Windows non si toccano.
+- **Prova della rete.** Velocità, ritardo a linea libera e sotto carico, pacchetti persi verso il router e verso internet, velocità del cavo Ethernet; in cima una frase che dice dov'è il problema.
+- **Fuso orario.** Avviso quando l'ora automatica non può trovare la posizione perché il Mac non ha il Wi-Fi.
+
+### Miglioramenti
+- **Comandi con la password nel Terminale.** Spegnere la deframmentazione o togliere un disco da Spotlight richiede la password: l'app apre il comando nel Terminale, dove lo leggi prima di inserirla.
+- **Partizioni EFI e installer si smontano da qui**, così il Finder mostra meno dischi.
+
 ## 0.7.6 · 2026-11-24
 
 Il colore d'accento si sceglie.

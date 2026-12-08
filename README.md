@@ -70,6 +70,11 @@ Su richiesta, in una finestra loro (⌘T dal pannello, i pulsanti nelle righe Di
   ascolto, con il ritardo misurato da macOS. Senza permessi.
 - **Disinstalla**: le app installate con peso e ultimo uso; per ognuna ciò che ha lasciato nella Libreria (dati, cache,
   preferenze, contenitori, avvio automatico, anche nella cartella del produttore). App e avanzi scelti vanno nel Cestino, con conferma.
+- **Manutenzione**: i dischi montati con a cosa servono e cosa sistemare (deframmentazione APFS accesa su un disco
+  meccanico, Spotlight su un disco di dati, partizioni EFI o installer da smontare), gli installer di macOS dimenticati
+  su tutti i dischi (nel Cestino con conferma), l'avviso sul fuso orario senza Wi-Fi e la prova della rete (velocità,
+  ritardo sotto carico, pacchetti persi verso router e internet). I comandi che chiedono la password si aprono nel
+  Terminale: l'app non li esegue da sola.
 - **Mole**: se hai [Mole](https://github.com/tw93/Mole) (`brew install mole`), anteprima e pulizia con `mo clean` e
   manutenzione con `mo optimize`, dentro l'app. Mole è un programma a parte (GPL-3.0): lo chiamiamo, non lo includiamo.
 - **Apple Intelligence** (sperimentale): consigli scritti dal modello sul Mac, senza rete.

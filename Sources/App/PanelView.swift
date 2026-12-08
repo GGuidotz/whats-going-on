@@ -63,6 +63,7 @@ struct PanelView: View {
         case .cpu: model.showTools(.apps, measure: .cpu)
         case .startup: model.showTools(.startup)
         case .keyboard: model.showTools(.keyboard)
+        case .maintenance: model.showTools(.maintenance)
         }
     }
 

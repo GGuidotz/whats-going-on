@@ -1,5 +1,6 @@
 // La finestra degli Attrezzi: Spazio (cosa occupa il disco), App (memoria, CPU, energia, disco e rete), Avvio (cosa
-// parte da solo, con gli orfani), Tastiera (chi intercetta i tasti) e Disinstalla.
+// parte da solo, con gli orfani), Tastiera (chi intercetta i tasti), Disinstalla e Manutenzione (dischi, installer,
+// fuso orario, rete).
 // Si apre solo quando la chiami: dal pannello, da un avviso, dal menu della voce nella barra. Chiusa, se ne va tutto: albero del disco, viste,
 // consigli. Mole resta nel modello dell'app, così un comando avviato finisce anche a finestra chiusa.
 
@@ -7,7 +8,7 @@ import AppKit
 import SwiftUI
 
 enum ToolsTab: String, CaseIterable, Identifiable {
-    case space, apps, startup, keyboard, uninstall
+    case space, apps, startup, keyboard, uninstall, maintenance
     var id: String { rawValue }
 
     var title: String {
@@ -17,6 +18,7 @@ enum ToolsTab: String, CaseIterable, Identifiable {
         case .startup: L("Avvio")
         case .keyboard: L("Tastiera")
         case .uninstall: L("Disinstalla")
+        case .maintenance: L("Manutenzione")
         }
     }
 
@@ -27,6 +29,7 @@ enum ToolsTab: String, CaseIterable, Identifiable {
         case .startup: "power.circle"
         case .keyboard: "keyboard"
         case .uninstall: "xmark.bin"
+        case .maintenance: "wrench.and.screwdriver"
         }
     }
 }
@@ -41,6 +44,7 @@ final class ToolsState: ObservableObject {
     let appsAdvice = AdviceModel()
     let uninstall = UninstallModel()
     let search = SpotlightSearch()
+    let maintenance = MaintenanceModel()
 
     init() {
         // Se la mappa dello spazio è già stata letta, le dimensioni delle app si prendono da lì.
@@ -126,6 +130,8 @@ struct ToolsView: View {
                 KeyboardView()
             case .uninstall:
                 UninstallView(model: state.uninstall)
+            case .maintenance:
+                MaintenanceView(model: state.maintenance)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -142,7 +148,7 @@ struct ToolsView: View {
     }
 }
 
-/// Le schede, nella stessa barra a capsula delle impostazioni (Sguardo): la scheda scelta mostra il nome. ⌘1…⌘5.
+/// Le schede, nella stessa barra a capsula delle impostazioni (Sguardo): la scheda scelta mostra il nome. ⌘1…⌘6.
 private struct ToolsTabBar: View {
     @Binding var selection: ToolsTab
 
