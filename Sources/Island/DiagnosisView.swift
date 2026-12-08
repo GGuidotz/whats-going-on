@@ -96,6 +96,7 @@ extension Cause.Tool {
         case .memory, .cpu: L("Apri Attrezzi › App")
         case .startup: L("Apri Attrezzi › Avvio")
         case .keyboard: L("Apri Attrezzi › Tastiera")
+        case .maintenance: L("Apri Attrezzi › Manutenzione")
         }
     }
 }

@@ -3,6 +3,22 @@
 English notes, same format as CHANGELOG.md (the Italian one is the reference). The app uses these when its language
 is English; versions missing here fall back to the Italian notes.
 
+## 0.8.0 · 2026-12-08
+
+New Maintenance tool: disks, forgotten installers, time zone and a network test.
+
+### New features
+- **Tools › Maintenance.** Mounted disks with what they're for (system, data, Windows, EFI, installer, USB sticks), free space and what to fix. It also opens from "Why is it slow?".
+- **APFS defragmentation.** When it's on for a hard drive, the apfsd process can keep the CPU busy for hours: "Why is it slow?" says so, and Maintenance shows which disk and how to turn it off.
+- **Spotlight per disk.** Which data disks are indexed, and how to remove them if they only hold films or archives.
+- **Forgotten macOS installers.** "Install macOS …" and InstallAssistant.pkg left on any disk, with their size and "Move to Trash" after a confirmation. Windows partitions are never touched.
+- **Network test.** Speed, latency on an idle and a busy line, packets lost towards the router and the internet, Ethernet link speed; at the top, one sentence saying where the problem is.
+- **Time zone.** A warning when automatic time can't find your location because the Mac has no Wi-Fi.
+
+### Improvements
+- **Commands that need the password open in Terminal.** Turning off defragmentation or removing a disk from Spotlight needs the password: the app opens the command in Terminal, where you read it before entering it.
+- **EFI and installer partitions can be unmounted from here**, so the Finder shows fewer disks.
+
 ## 0.7.6 · 2026-11-24
 
 Pick your accent color.

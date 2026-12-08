@@ -72,6 +72,10 @@ alert):
   the delay measured by macOS. No permissions needed.
 - **Uninstall**: installed apps with size and last use; for each one, what it left in the Library (data, caches,
   preferences, containers, launch agents, including the vendor's folder). The app and the chosen leftovers go to the Trash, after a confirmation.
+- **Maintenance**: mounted disks with what they're for and what to fix (APFS defragmentation on a hard drive, Spotlight
+  on a data disk, EFI or installer partitions to unmount), forgotten macOS installers on every disk (to the Trash after a
+  confirmation), a time zone warning when there's no Wi-Fi, and a network test (speed, latency under load, packets lost
+  towards the router and the internet). Commands that need the password open in Terminal: the app never runs them itself.
 - **Mole**: if you have [Mole](https://github.com/tw93/Mole) (`brew install mole`), preview and clean with `mo clean`
   and maintenance with `mo optimize`, inside the app. Mole is a separate program (GPL-3.0): we call it, we don't bundle
   it.
