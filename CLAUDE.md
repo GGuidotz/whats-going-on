@@ -43,3 +43,6 @@ App macOS per la barra dei menu (Swift/SwiftUI, macOS 14+), companion di Cocaine
 - "Perché è lento?" (`Core/Diagnosis.swift`): regole fisse; Apple Intelligence riscrive soltanto, non aggiunge cause.
 - Tipi di avviso nuovi: spenti per chi aggiorna (subscript di AlertSettings), accesi nelle installazioni nuove; ogni
   cambio di predefinito passa da `AlertSettings.migrate()` e `currentSchema`.
+- Claude Code (`.claude/`, spiegato in `.claude/README.md`, uguale in tutte le app): guardia privacy prima di ogni
+  modifica e commit, controlli Swift dopo ogni modifica e a fine lavoro, subagent `revisore-swift` da usare prima di
+  consegnare, `/prepara-rilascio`, documentazione Apple via MCP (`sosumi`). Se un hook blocca, correggi; non aggirarlo.
