@@ -2,8 +2,8 @@
 
 # Cask di What's Going On per il tap GGuidotz/homebrew-tap. Version e sha256 li aggiorna release.sh.
 cask "whats-going-on" do
-  version "0.8.0"
-  sha256 "d773ec48b779cf6dc6b70b2efe8af79da57f64d53d1287ab4fc28fc5c6216897"
+  version "0.8.1"
+  sha256 "96733b5c33184cea6d901e6337ed54bac6ec3b897f1e0cb597e8209760cd09c1"
 
   url "https://github.com/GGuidotz/whats-going-on/releases/download/v#{version}/WhatsGoingOn-#{version}.dmg"
   name "What's Going On"
