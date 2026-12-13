@@ -84,6 +84,13 @@ struct TemperatureSensor: Equatable, Identifiable {
     var id: String { name }
 }
 
+/// Una ventola, in giri al minuto. `index` parte da 1, come i connettori FAN1, FAN2… delle schede madri.
+struct FanReading: Equatable, Identifiable {
+    var index: Int
+    var rpm: Double
+    var id: Int { index }
+}
+
 struct SensorsSample: Equatable {
     /// La temperatura più alta del chip (CPU/SoC), in gradi.
     var chip: Double?
@@ -91,6 +98,8 @@ struct SensorsSample: Equatable {
     /// Consumo dell'intero Mac in watt (SMC), se il Mac lo espone.
     var systemWatts: Double?
     var all: [TemperatureSensor]
+    /// Le ventole, solo a pannello aperto in modalità avanzata; vuoto se il Mac non ne ha o non le dice.
+    var fans: [FanReading] = []
 }
 
 struct GPUSample: Equatable {

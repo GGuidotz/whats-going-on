@@ -3,6 +3,13 @@
 Formato: `## <versione> · <data>`, poi `### Novità`, `### Miglioramenti`, `### Correzioni`, una riga `- ` per
 cambiamento. L'app mostra la sezione della sua versione in Impostazioni › Aggiornamenti (Sources/App/Changelog.swift).
 
+## 0.8.1 · 2026-12-13
+
+Le ventole, nella scheda Temperatura.
+
+### Novità
+- **Ventole.** In modalità avanzata la scheda Temperatura mostra i giri al minuto di ogni ventola, dall'SMC del Mac o, sugli Hackintosh, da VirtualSMC con SMCSuperIO. I connettori vuoti non compaiono, e sui Mac senza ventole non compare nulla. Si leggono solo a pannello aperto.
+
 ## 0.8.0 · 2026-12-08
 
 Nuovo attrezzo Manutenzione: dischi, installer dimenticati, fuso orario e prova della rete.

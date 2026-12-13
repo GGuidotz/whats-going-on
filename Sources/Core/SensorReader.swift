@@ -4,6 +4,10 @@
 //   la riga Temperatura sparisce invece di rompere l'app.
 // - Intel: temperatura della CPU dall'SMC (TC0P e simili).
 // - Consumo totale del Mac: chiave SMC PSTR, dove c'è (watts(), a parte: costa una chiamata sola).
+// - Ventole: chiavi SMC FNum e F<n>Ac (Mac Intel con ventole, Apple silicon con ventole, Hackintosh con VirtualSMC e
+//   SMCSuperIO); se l'SMC non ne dà, la proprietà Sensors del kext SMCSuperIO (FAN1…FAN5). Solo nell'elenco della
+//   modalità avanzata a pannello aperto. F<n>Mx non si usa: SMCSuperIO mette lo stesso massimo inventato su ogni
+//   connettore, anche su quelli vuoti.
 // Leggerezza: su Apple silicon i sensori sono decine e ognuno è una chiamata al sistema eventi. Di solito si leggono
 // solo quelli del chip e della GPU (essential); tutti, solo per l'elenco della modalità avanzata a pannello aperto.
 
@@ -91,8 +95,64 @@ final class SensorReader {
             }
         }
 
-        guard chip != nil || !sensors.isEmpty else { return nil }
-        return SensorsSample(chip: chip, gpu: gpu, systemWatts: nil, all: sensors)
+        let fans = all ? readFans() : []
+        guard chip != nil || !sensors.isEmpty || !fans.isEmpty else { return nil }
+        return SensorsSample(chip: chip, gpu: gpu, systemWatts: nil, all: sensors, fans: fans)
+    }
+
+    // MARK: - Ventole
+
+    /// Quante ventole dice l'SMC (FNum): non cambia, si legge una volta. nil = ancora da leggere.
+    private var smcFanCount: Int?
+    /// Il kext SMCSuperIO degli Hackintosh, cercato una volta sola: 0 se non c'è. nil = ancora da cercare.
+    private var superIO: io_object_t?
+    /// Le ventole viste girare almeno una volta. Una ventola a 0 giri che non è mai partita è un connettore vuoto
+    /// (Hackintosh) o una ventola ferma a riposo (MacBook Pro): non la mostriamo finché non parte.
+    private var spun: Set<Int> = []
+
+    deinit {
+        if let superIO, superIO != 0 { IOObjectRelease(superIO) }
+    }
+
+    private func readFans() -> [FanReading] {
+        var found: [FanReading] = []
+        if smcFanCount == nil { smcFanCount = smc?.value("FNum").map { min(max(Int($0), 0), 10) } ?? 0 }
+        if let smc, let count = smcFanCount, count > 0 {
+            for i in 0..<count {
+                guard let rpm = smc.value("F\(i)Ac"), rpm >= 0, rpm < 20_000 else { continue }
+                found.append(FanReading(index: i + 1, rpm: rpm))
+            }
+        }
+        if found.allSatisfy({ $0.rpm == 0 }) {
+            let fromSuperIO = superIOFans()
+            if !fromSuperIO.isEmpty { found = fromSuperIO }
+        }
+        for fan in found where fan.rpm > 0 { spun.insert(fan.index) }
+        return found.filter { spun.contains($0.index) }
+    }
+
+    /// SMCSuperIO non è "registered", quindi IOServiceGetMatchingService non lo trova: si scorre il registro una volta
+    /// (qualche millisecondo) e si tiene il riferimento.
+    private func superIOFans() -> [FanReading] {
+        if superIO == nil {
+            superIO = 0
+            var iterator: io_iterator_t = 0
+            if IORegistryCreateIterator(kIOMainPortDefault, kIOServicePlane, IOOptionBits(kIORegistryIterateRecursively),
+                                        &iterator) == KERN_SUCCESS {
+                defer { IOObjectRelease(iterator) }
+                while case let entry = IOIteratorNext(iterator), entry != 0 {
+                    if IOObjectConformsTo(entry, "SMCSuperIO") != 0 { superIO = entry; break }
+                    IOObjectRelease(entry)
+                }
+            }
+        }
+        guard let service = superIO, service != 0,
+              let property = IORegistryEntryCreateCFProperty(service, "Sensors" as CFString, kCFAllocatorDefault, 0),
+              let values = property.takeRetainedValue() as? [String: Any] else { return [] }
+        return (1...9).compactMap { i in
+            guard let rpm = (values["FAN\(i)"] as? NSNumber)?.doubleValue, rpm >= 0, rpm < 20_000 else { return nil }
+            return FanReading(index: i, rpm: rpm)
+        }
     }
 
     /// Consumo dell'intero Mac in watt (SMC PSTR), se il Mac lo espone.

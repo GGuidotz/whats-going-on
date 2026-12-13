@@ -27,7 +27,7 @@ your Mac.
 | CPU | user and system, processor, load average, uptime, macOS thermal state, Spotlight indexing, processes busy for a long time (system ones included), per-core load (advanced mode), busiest apps |
 | Memory | pressure, app, wired, compressed and the data it holds, swap with its change over the last 30 minutes and write speed, apps using the most memory (compressed included) |
 | Network | download and upload speed, traffic since launch, local address |
-| Temperature | chip and GPU; every sensor in advanced mode |
+| Temperature | chip and GPU; every sensor and fan speeds in advanced mode (where there are fans: Hackintosh with SMCSuperIO too) |
 | GPU | usage and memory (advanced mode) |
 | Disk | free and used space, when it will be full at the pace of the last few days |
 | Battery and power | level, time left, health, capacity, cycles; power adapter and power flow (what comes in, what goes to the battery); whole-Mac power where macOS exposes it |
@@ -46,7 +46,7 @@ On macOS 26 and later the panel, tabs and buttons use Liquid Glass, and the app 
 The goal is to stay under 1% CPU. With the panel closed the app only reads what you show in the menu bar and what the
 alerts you turned on need: temperatures, the heaviest reading, only from the chip sensors and every 30 seconds by
 default; the app list every 10; every process, system ones included, with `ps` once a minute (about 35 ms each
-time). The long history takes one point per minute from the same readings. With the menu bar hidden it draws nothing, and with the displays off it slows down. You
+time). The long history takes one point per minute from the same readings. Fans are read only with the panel open in advanced mode. With the menu bar hidden it draws nothing, and with the displays off it slows down. You
 can see how much it really weighs in Settings › General. On first launch a short guide helps you pick what to show and
 where alerts go.
 
