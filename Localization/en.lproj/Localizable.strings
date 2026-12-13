@@ -877,3 +877,7 @@
 "nessuna risposta" = "no response";
 "partizione EFI" = "EFI partition";
 "È la partizione di un installer di macOS. Se il sistema è già installato non serve più: si smonta da qui, si elimina con Utility Disco (cancella tutto il suo contenuto)." = "It's the partition of a macOS installer. If the system is already installed it's no longer needed: unmount it here, delete it with Disk Utility (that erases everything on it).";
+"Ventole" = "Fans";
+"Ventola %d" = "Fan %d";
+"%@ giri/min" = "%@ rpm";
+"Ferma" = "Stopped";

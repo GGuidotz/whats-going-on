@@ -27,7 +27,7 @@ semplici, sul Mac.
 | CPU | utente e sistema, processore, carico medio, da quanto è acceso, stato termico di macOS, Spotlight che indicizza, processi che lavorano da molto (anche di sistema), carico di ogni core (modalità avanzata), app più attive |
 | Memoria | pressione, app, riservata, compressa e dati che contiene, swap con la variazione degli ultimi 30 minuti e la velocità di scrittura, app che usano più memoria (compressa inclusa) |
 | Rete | velocità di download e upload, traffico da quando è aperta, indirizzo locale |
-| Temperatura | chip e GPU; tutti i sensori in modalità avanzata |
+| Temperatura | chip e GPU; tutti i sensori e i giri delle ventole in modalità avanzata (dove ci sono: anche Hackintosh con SMCSuperIO) |
 | GPU | utilizzo e memoria (modalità avanzata) |
 | Disco | spazio libero e occupato, quando sarà pieno al ritmo degli ultimi giorni |
 | Batteria e consumo | livello, tempo rimasto, salute, capacità, cicli; alimentatore e flusso di energia (quanto entra, quanto va alla batteria); consumo del Mac dove macOS lo espone |
@@ -46,7 +46,7 @@ Su macOS 26 e successivi pannello, schede e pulsanti sono di Liquid Glass, e l'i
 L'obiettivo è restare sotto l'1% di CPU. A pannello chiuso l'app legge solo ciò che mostri nella barra e ciò che serve
 agli avvisi accesi: le temperature, la lettura più pesante, solo dai sensori del chip e di base ogni 30 secondi; l'elenco
 delle app ogni 10; tutti i processi, anche quelli di sistema, con `ps` una volta al minuto (circa 35 ms ogni volta). La
-cronologia lunga prende un punto al minuto dalle stesse letture. Con la barra nascosta non disegna nulla, a schermi spenti rallenta. Quanto pesa davvero lo vedi in
+cronologia lunga prende un punto al minuto dalle stesse letture. Le ventole si leggono solo a pannello aperto in modalità avanzata. Con la barra nascosta non disegna nulla, a schermi spenti rallenta. Quanto pesa davvero lo vedi in
 Impostazioni › Generale. Al primo avvio una guida breve aiuta a scegliere cosa vedere e dove ricevere gli avvisi.
 
 ## Attrezzi

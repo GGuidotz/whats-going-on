@@ -3,6 +3,13 @@
 English notes, same format as CHANGELOG.md (the Italian one is the reference). The app uses these when its language
 is English; versions missing here fall back to the Italian notes.
 
+## 0.8.1 · 2026-12-13
+
+Fans, in the Temperature card.
+
+### New features
+- **Fans.** In advanced mode the Temperature card shows each fan's speed in rpm, from the Mac's SMC or, on a Hackintosh, from VirtualSMC with SMCSuperIO. Empty fan headers are hidden, and on Macs without fans nothing shows up. They are read only while the panel is open.
+
 ## 0.8.0 · 2026-12-08
 
 New Maintenance tool: disks, forgotten installers, time zone and a network test.

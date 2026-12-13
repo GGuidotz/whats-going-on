@@ -64,7 +64,7 @@ struct SystemPanel: View {
                 cpuRow
                 memoryRow
                 networkRow
-                if s.sensors?.chip != nil { temperatureRow }
+                if s.sensors?.chip != nil || !(s.sensors?.fans.isEmpty ?? true) { temperatureRow }
                 if advanced, s.gpu != nil { gpuRow }
                 diskRow
                 if s.battery != nil || s.sensors?.systemWatts != nil { energyRow }
@@ -192,6 +192,13 @@ struct SystemPanel: View {
                 if advanced, !t.all.isEmpty {
                     DetailHeading(text: L("Tutti i sensori"))
                     ForEach(t.all) { DetailLine(label: $0.name, value: Format.celsius($0.celsius)) }
+                }
+                if advanced, !t.fans.isEmpty {
+                    DetailHeading(text: L("Ventole"))
+                    ForEach(t.fans) { fan in
+                        DetailLine(label: L("Ventola %d", fan.index),
+                                   value: fan.rpm > 0 ? L("%@ giri/min", Format.number(fan.rpm, digits: 0)) : L("Ferma"))
+                    }
                 }
             }
         }
