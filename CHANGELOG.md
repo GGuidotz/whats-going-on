@@ -3,6 +3,17 @@
 Formato: `## <versione> · <data>`, poi `### Novità`, `### Miglioramenti`, `### Correzioni`, una riga `- ` per
 cambiamento. L'app mostra la sezione della sua versione in Impostazioni › Aggiornamenti (Sources/App/Changelog.swift).
 
+## 0.9.0 · 2026-12-17
+
+Spazio: cosa è cambiato, non solo cosa occupa.
+
+### Novità
+- **Cosa è cambiato.** Dopo una lettura di tutto il disco, Attrezzi › Spazio dice quando lo spazio libero è sceso negli ultimi 7 giorni ("mer 3 dic, 9:00–14:00: 8 GB in meno") e cosa è cresciuto dalla lettura precedente, al livello che spiega davvero la crescita. Un clic mostra la voce nella mappa.
+- **Arrivati negli ultimi 7 giorni.** Già alla prima lettura: le cartelle che hanno ricevuto più file nuovi. Riconosce anche i file con date finte, come i firmware di iPhone che portano il 2007.
+- **Spazio liberabile.** Accanto al libero, quanto ne libera macOS da solo quando serve: spiega perché il Finder può dare un numero diverso.
+
+### Miglioramenti
+- **Letture ricordate, con controllo.** Le ultime 4 letture di tutto il disco restano sul Mac in un file a parte, leggibile solo dal tuo utente; in Impostazioni › Generale si spengono o si cancellano.
 ## 0.8.1 · 2026-12-13
 
 Le ventole, nella scheda Temperatura.

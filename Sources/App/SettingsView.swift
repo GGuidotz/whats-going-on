@@ -113,6 +113,7 @@ private struct GeneralSettings: View {
             .onAppear { fullDiskAccess = FullDiskAccess.granted }
 
             HistorySettings(prefs: prefs, monitor: monitor)
+            ScanSettings(prefs: prefs)
 
             SGSection {
                 SGValueRow(L("Consumo di What's Going On"), value: monitor.snapshot.ownUsage.map {
@@ -166,6 +167,39 @@ private struct HistorySettings: View {
         } footer: {
             SGFootnote(L("Un punto al minuto con soli numeri: CPU, memoria, swap, spazio libero, temperatura. Niente nomi di app o di file. Sta in ~/Library/Application Support/What's Going On e non esce dal Mac."))
         }
+    }
+}
+
+/// Le letture del disco ricordate per il confronto: accese o spente, cancellale.
+private struct ScanSettings: View {
+    @ObservedObject var prefs: Preferences
+    @State private var saved = ScanArchive.exists
+
+    var body: some View {
+        SGSection(L("Letture del disco")) {
+            SGToggleRow(L("Ricorda le ultime 4 letture per dire cosa è cambiato"), isOn: $prefs.keepsScans)
+            SGDivider()
+            SGRowBlock {
+                Button(L("Cancella le letture salvate…"), role: .destructive) {
+                    let alert = NSAlert()
+                    alert.messageText = L("Cancellare le letture salvate?")
+                    alert.informativeText = L("Attrezzi › Spazio non potrà dire cosa è cresciuto finché non avrai letto il disco altre due volte.")
+                    alert.alertStyle = .warning
+                    alert.addButton(withTitle: L("Cancella"))
+                    alert.addButton(withTitle: L("Annulla"))
+                    if alert.runModal() == .alertFirstButtonReturn {
+                        ScanArchive.delete()
+                        saved = false
+                    }
+                }
+                .buttonStyle(.sgSecondary)
+                .disabled(!saved)
+            }
+        } footer: {
+            SGFootnote(L("Di ogni lettura di tutto il disco restano solo le cartelle e i file da 100 MB in su, con il peso. Contengono nomi di cartelle e file: per questo stanno in un file a parte, leggibile solo dal tuo utente, in ~/Library/Application Support/What's Going On. Non escono dal Mac e non finiscono nei report."))
+        }
+        .onAppear { saved = ScanArchive.exists }
+        .onChange(of: prefs.keepsScans) { _, on in if !on { saved = false } }
     }
 }
 

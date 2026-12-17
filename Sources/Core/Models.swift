@@ -48,7 +48,11 @@ struct NetworkSample: Equatable {
 
 struct DiskSample: Equatable {
     var total: Int64
+    /// Libero per le app: comprende lo spazio che macOS libera da solo quando serve (cache, copie in iCloud).
     var free: Int64
+    /// La parte di `free` che oggi è occupata ma che macOS libera da sola. Per questo Finder e altre app possono
+    /// dare numeri diversi.
+    var purgeable: Int64 = 0
 
     var freeFraction: Double { total > 0 ? Double(free) / Double(total) : 1 }
 }

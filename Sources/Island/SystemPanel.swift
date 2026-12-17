@@ -232,6 +232,10 @@ struct SystemPanel: View {
             if let d {
                 DetailLine(label: L("Usato"), value: Format.diskBytes(d.total - d.free))
                 DetailLine(label: L("Libero"), value: Format.percent(d.freeFraction))
+                if d.purgeable >= 500_000_000 {
+                    DetailLine(label: L("Di cui liberabili da macOS"), value: Format.diskBytes(d.purgeable))
+                        .help(L("Spazio occupato da cache e copie che macOS toglie da solo quando serve: per questo il Finder può mostrare un numero diverso."))
+                }
                 if let f = s.diskForecast {
                     DetailLine(label: L("Pieno tra"), value: L("circa %@", Format.days(f.daysLeft)))
                         .help(L("Al ritmo degli ultimi giorni: %@ in meno al giorno.", Format.diskBytes(Int64(f.bytesPerDay))))

@@ -48,6 +48,17 @@ final class SpaceModel: ObservableObject {
     private var searchWork: DispatchWorkItem?
     @Published private(set) var fullDiskAccess = FullDiskAccess.granted
     @Published private(set) var volume = DiskScanner.volume()
+    /// La parte dello spazio libero che oggi è occupata ma che macOS libera da solo.
+    @Published private(set) var purgeable = DiskReader().read()?.purgeable ?? 0
+    /// Cosa è cambiato (ChangesSection): cali dello spazio libero nella cronologia, confronto con la lettura
+    /// precedente di tutto il disco, ciò che è arrivato negli ultimi 7 giorni.
+    @Published private(set) var drops: [DiskDrop] = []
+    @Published private(set) var previous: ScanSnapshot?
+    @Published private(set) var grown: [SpaceChange] = []
+    @Published private(set) var shrunk: [SpaceChange] = []
+    @Published private(set) var fresh: [SpaceChange] = []
+    /// Cresce a ogni lettura: il confronto che arriva tardi da una lettura vecchia si scarta.
+    private var scanID = 0
     @Published var message: String?
     /// Cresce a ogni modifica dell'albero: la mappa ricalcola la disposizione.
     @Published private(set) var revision = 0
@@ -87,6 +98,13 @@ final class SpaceModel: ObservableObject {
         scanner?.cancel()
         fullDiskAccess = FullDiskAccess.granted
         volume = DiskScanner.volume()
+        purgeable = DiskReader().read()?.purgeable ?? 0
+        scanID += 1
+        drops = []
+        previous = nil
+        grown = []
+        shrunk = []
+        fresh = []
         let scanner = DiskScanner()
         self.scanner = scanner
         result = nil
@@ -133,10 +151,41 @@ final class SpaceModel: ObservableObject {
                     self.refreshDerived()
                     self.runSearch()
                     self.tips = SpaceAdvisor.tips(for: result, home: self.home)
+                    self.updateChanges(result, wholeDisk: scanRoot == "/")
                     self.revision += 1
                     self.phase = .done
                     diag(.app, "space scan done: \(result.tree.nodes.count) nodes in \(Int(result.duration)) s, "
                         + "\(result.findings.unreadable) unreadable folders")
+                }
+            }
+        }
+    }
+
+    /// Il confronto con la lettura precedente si fa fuori dal thread principale: leggere e scrivere il file e
+    /// confrontare qualche migliaio di percorsi.
+    private func updateChanges(_ result: DiskScanResult, wholeDisk: Bool) {
+        fresh = SpaceChanges.fresh(in: result.tree)
+        drops = AppModel.shared.monitor.longHistory.diskDrops()
+        guard wholeDisk, AppModel.shared.prefs.keepsScans else { return }
+        let snapshot = ScanSnapshot(result: result, date: Date(), fullDiskAccess: fullDiskAccess)
+        let id = scanID
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            var archive = ScanArchive.load()
+            let previous = archive.latest
+            let grown = previous.map { SpaceChanges.grown(from: $0, to: snapshot) } ?? []
+            let shrunk = previous.map { SpaceChanges.shrunk(from: $0, to: snapshot) } ?? []
+            archive.add(snapshot)
+            // Spento mentre si confrontava: niente file (Preferences l'ha appena cancellato).
+            if UserDefaults.standard.object(forKey: "keepsScans") as? Bool ?? true {
+                do { try archive.save() } catch { NSLog("What's Going On: scans not saved: \(error)") }
+            }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self, self.scanID == id else { return }
+                    self.previous = previous
+                    self.grown = grown
+                    self.shrunk = shrunk
+                    diag(.app, "space changes: \(previous == nil ? "first saved scan" : "\(grown.count) grown, \(shrunk.count) shrunk")")
                 }
             }
         }
@@ -520,6 +569,7 @@ struct SpaceView: View {
                 }
                 if space.phase == .done, let tree = space.tree {
                     SpaceListView(space: space, pointer: space.pointer, tree: tree)
+                    ChangesSection(space: space, prefs: prefs, tree: tree)
                     tipsSection
                 }
                 ToolSection(title: L("Cerca su tutto il Mac"), symbol: "magnifyingglass") {
@@ -555,6 +605,13 @@ struct SpaceView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                if space.purgeable >= 500_000_000 {
+                    Text(L("di cui %@ che macOS libera da solo quando serve", Format.diskBytes(space.purgeable)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .help(L("Spazio occupato da cache e copie che macOS toglie da solo quando serve: per questo il Finder può mostrare un numero diverso."))
+                }
                 FillBar(fraction: space.volume.total > 0 ? Double(space.volume.used) / Double(space.volume.total) : 0,
                         tint: Palette.load(Severity.remaining(space.volume.total > 0
                             ? Double(space.volume.free) / Double(space.volume.total) : 1)))
@@ -814,6 +871,126 @@ struct SpaceView: View {
                 ForEach(space.tips) { TipCard(space: space, tip: $0) }
             }
         }
+    }
+}
+
+/// Cosa è cambiato: quando lo spazio è sceso (dalla cronologia), cosa è cresciuto dalla lettura precedente e cosa è
+/// arrivato negli ultimi 7 giorni. Un clic su una voce la mostra nella mappa.
+private struct ChangesSection: View {
+    @ObservedObject var space: SpaceModel
+    @ObservedObject var prefs: Preferences
+    var tree: DiskTree
+
+    var body: some View {
+        let comparing = space.isWholeDisk && (!space.drops.isEmpty || space.previous != nil || prefs.keepsScans)
+        if comparing || !space.fresh.isEmpty {
+            ToolSection(title: L("Cosa è cambiato"), symbol: "clock.arrow.circlepath") {
+                VStack(alignment: .leading, spacing: 10) {
+                    if comparing {
+                        drops
+                        comparison
+                    }
+                    if !space.fresh.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("Arrivati negli ultimi 7 giorni")).font(.subheadline.weight(.semibold))
+                            ForEach(space.fresh) { ChangeRow(space: space, tree: tree, change: $0, signed: false) }
+                            Text(L("File nuovi, o spostati qui da un'altra cartella."))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var drops: some View {
+        ForEach(space.drops) { drop in
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "arrow.down.right").foregroundStyle(.orange).accessibilityHidden(true)
+                Text(L("%@: %@ di spazio libero in meno.", Self.when(drop), Format.diskBytes(drop.bytes)))
+                    .font(.callout)
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder private var comparison: some View {
+        if let previous = space.previous {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("Dalla lettura di %@", previous.date.formatted(date: .abbreviated, time: .shortened)))
+                    .font(.subheadline.weight(.semibold))
+                if let before = previous.fullDiskAccess, before != space.fullDiskAccess {
+                    Text(before ? L("La lettura precedente vedeva più cartelle (aveva l'Accesso completo al disco): alcuni cali sono solo cartelle che ora non si vedono.")
+                                : L("La lettura precedente non aveva l'Accesso completo al disco: alcune crescite sono solo cartelle che ora si vedono."))
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if space.grown.isEmpty && space.shrunk.isEmpty {
+                    Text(L("Nessuna voce è cambiata di più di 500 MB."))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(space.grown) { ChangeRow(space: space, tree: tree, change: $0, signed: true) }
+                ForEach(space.shrunk) { ChangeRow(space: space, tree: tree, change: $0, signed: true) }
+            }
+        } else if prefs.keepsScans {
+            Text(L("Alla prossima lettura di tutto il disco qui vedrai cosa è cresciuto da adesso."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// "mar 15 dic, 12:00–18:00"
+    static func when(_ drop: DiskDrop) -> String {
+        let day = drop.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        let from = drop.start.formatted(date: .omitted, time: .shortened)
+        let to = drop.end.formatted(date: .omitted, time: .shortened)
+        return Calendar.current.isDate(drop.start, inSameDayAs: drop.end)
+            ? "\(day), \(from)–\(to)"
+            : "\(day) \(from) – \(drop.end.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))) \(to)"
+    }
+}
+
+/// Una voce di "Cosa è cambiato": nome, dove sta, quanto. Il segno è nel testo, non solo nel colore.
+private struct ChangeRow: View {
+    @ObservedObject var space: SpaceModel
+    var tree: DiskTree
+    var change: SpaceChange
+    var signed: Bool
+
+    var body: some View {
+        let index = tree.find(change.path)
+        let amount = change.amount
+        Button {
+            if let index { space.reveal(inMap: index) }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(change.rest ? L("Altro in %@", change.name) : change.name)
+                        .font(.callout).lineLimit(1).truncationMode(.middle)
+                    Text(change.place(home: space.home))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                }
+                Spacer(minLength: 6)
+                Text(signed ? (amount < 0 ? "−" : "+") + Format.diskBytes(abs(amount))
+                            : Format.diskBytes(amount))
+                    .font(.callout.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(signed && amount < 0 ? Color.secondary : Color.primary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(index == nil)
+        .help(index == nil ? change.path : L("Mostra nella mappa: %@", change.path))
+        .accessibilityElement(children: .combine)
     }
 }
 
