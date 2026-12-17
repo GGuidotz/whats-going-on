@@ -14,6 +14,7 @@ Space: what changed, not just what takes up room.
 
 ### Improvements
 - **Remembered scans, under your control.** The last 4 whole-disk scans stay on your Mac in a separate file readable only by your user; turn them off or delete them in Settings › General.
+
 ## 0.8.1 · 2026-12-13
 
 Fans, in the Temperature card.

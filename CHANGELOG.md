@@ -14,6 +14,7 @@ Spazio: cosa è cambiato, non solo cosa occupa.
 
 ### Miglioramenti
 - **Letture ricordate, con controllo.** Le ultime 4 letture di tutto il disco restano sul Mac in un file a parte, leggibile solo dal tuo utente; in Impostazioni › Generale si spengono o si cancellano.
+
 ## 0.8.1 · 2026-12-13
 
 Le ventole, nella scheda Temperatura.
