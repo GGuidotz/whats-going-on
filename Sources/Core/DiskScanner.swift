@@ -49,6 +49,12 @@ struct DiskNode {
     /// Figli, dal più grande.
     var children: [Int] = []
     var parent: Int = -1
+    /// Byte arrivati negli ultimi 7 giorni (DiskScanner.freshWindow): file creati da allora, oppure file nati dopo
+    /// una cartella creata da allora. Serve la seconda regola perché alcuni file arrivano con date finte: i firmware
+    /// di Apple portano il 2007 anche come data di creazione. "Nati dopo" si legge dal numero del file: su APFS i
+    /// numeri crescono a ogni file creato e uno spostamento non lo cambia. Così chi riordina vecchi file in una
+    /// cartella nuova non li fa contare come arrivati; chi li copia sì, perché la copia è un file nuovo.
+    var fresh: Int64 = 0
 }
 
 /// Qualcosa trovato durante la lettura: percorso, dimensione e data utile (ultimo uso o ultima modifica).
@@ -217,6 +223,8 @@ struct DiskScanResult {
 
 /// La lettura. Va chiamata su una coda in background; `cancel()` si può chiamare da qualunque thread.
 final class DiskScanner: @unchecked Sendable {
+    /// Quanto indietro guarda "Arrivati di recente": come la cronologia, 7 giorni.
+    static let freshWindow: TimeInterval = 7 * 86_400
     private let lock = NSLock()
     private var cancelled = false
     /// Si legge a lettura finita, sullo stesso thread che ha ricevuto il risultato.
@@ -246,7 +254,11 @@ final class DiskScanner: @unchecked Sendable {
         /// Dentro la cartella utente: solo lì si annotano installer e file grandi.
         let inHome: Bool
         let modified: Date?
+        /// Il numero della cartella più alta nata nella finestra dei nuovi che contiene questa (lei compresa), 0 se
+        /// non c'è: i file con un numero più alto sono nati dopo di lei (vedi DiskNode.fresh).
+        let freshID: UInt64
         var size: Int64 = 0
+        var fresh: Int64 = 0
         var items = 0
         var kinds = [Int64](repeating: 0, count: FileKind.allCases.count)
         var kept: [Int] = []
@@ -263,7 +275,7 @@ final class DiskScanner: @unchecked Sendable {
         var manifests: Set<String> = []
 
         init(name: String, path: String, level: Int, context: FileKind?, artifact: DevArtifact?, requires: String?,
-             insideRebuildable: Bool, inHome: Bool, modified: Date?) {
+             insideRebuildable: Bool, inHome: Bool, modified: Date?, freshID: UInt64) {
             self.name = name
             self.path = path
             self.level = level
@@ -274,13 +286,14 @@ final class DiskScanner: @unchecked Sendable {
             self.insideRebuildable = insideRebuildable
             self.inHome = inHome
             self.modified = modified
+            self.freshID = freshID
         }
 
         /// Una copia vuota, con gli stessi caratteri: raccoglie i risultati di un lettore in parallelo.
         func emptyCopy() -> Frame {
             let copy = Frame(name: name, path: path, level: level, context: context, artifact: artifact,
                              requires: requires, insideRebuildable: insideRebuildable, inHome: inHome,
-                             modified: modified)
+                             modified: modified, freshID: freshID)
             copy.onSystemVolume = onSystemVolume
             copy.manifests = manifests
             return copy
@@ -290,7 +303,9 @@ final class DiskScanner: @unchecked Sendable {
     // Attributi chiesti a getattrlistbulk (sys/attr.h). Scritti qui perché alcuni non entrano in Int32.
     private static let cmnName: UInt32 = 0x0000_0001
     private static let cmnObjType: UInt32 = 0x0000_0008
+    private static let cmnCrTime: UInt32 = 0x0000_0200
     private static let cmnModTime: UInt32 = 0x0000_0400
+    private static let cmnChgTime: UInt32 = 0x0000_0800
     private static let cmnAccTime: UInt32 = 0x0000_1000
     private static let cmnFileID: UInt32 = 0x0200_0000
     private static let cmnError: UInt32 = 0x2000_0000
@@ -322,16 +337,19 @@ final class DiskScanner: @unchecked Sendable {
 
         let request = attrlist(bitmapcount: 5, reserved: 0,
                                commonattr: Self.cmnReturned | Self.cmnError | Self.cmnName | Self.cmnObjType
-                                   | Self.cmnModTime | Self.cmnAccTime | Self.cmnFileID,
+                                   | Self.cmnCrTime | Self.cmnModTime | Self.cmnChgTime | Self.cmnAccTime | Self.cmnFileID,
                                volattr: 0, dirattr: 0, fileattr: Self.fileLinkCount | Self.fileAllocSize, forkattr: 0)
         let shared = Shared(scanner: self, minKeep: minKeep, home: home, allowedDevices: allowedDevices,
-                            rootDevice: rootDevice, skipped: skipped, request: request, progress: progress)
+                            rootDevice: rootDevice, skipped: skipped, request: request,
+                            freshSince: started.timeIntervalSince1970 - Self.freshWindow, progress: progress)
 
         var rootStat = stat()
-        let rootModified = lstat(root, &rootStat) == 0 ? TimeInterval(rootStat.st_mtimespec.tv_sec) : 0
+        let rootRead = lstat(root, &rootStat) == 0
+        let rootModified = rootRead ? TimeInterval(rootStat.st_mtimespec.tv_sec) : 0
+        let rootCreated = rootRead ? TimeInterval(rootStat.st_birthtimespec.tv_sec) : 0
         let walker = Walker(shared: shared)
         walker.nodes.reserveCapacity(50_000)
-        walker.walk(root, name: root, level: 0, modified: rootModified, parent: nil)
+        walker.walk(root, name: root, level: 0, modified: rootModified, created: rootCreated, id: 0, parent: nil)
 
         stats = walker.stats
         stats.minKeep = minKeep
@@ -408,6 +426,8 @@ final class DiskScanner: @unchecked Sendable {
         let rootDevice: Int32
         let skipped: Set<String>
         let request: attrlist
+        /// Secondi dal 1970: ciò che è nato da qui in poi conta come nuovo.
+        let freshSince: TimeInterval
         /// Fino a questo livello le sottocartelle si leggono in parallelo, una per core: più in basso ogni lettore
         /// continua da solo, così il lavoro si divide bene senza un lettore per ogni cartellina.
         let splitDepth = 6
@@ -421,8 +441,10 @@ final class DiskScanner: @unchecked Sendable {
         private let progress: (ScanProgress) -> Void
 
         init(scanner: DiskScanner, minKeep: Int64, home: String, allowedDevices: Set<Int32>, rootDevice: Int32,
-             skipped: Set<String>, request: attrlist, progress: @escaping (ScanProgress) -> Void) {
+             skipped: Set<String>, request: attrlist, freshSince: TimeInterval,
+             progress: @escaping (ScanProgress) -> Void) {
             self.scanner = scanner
+            self.freshSince = freshSince
             self.minKeep = minKeep
             self.home = home
             self.allowedDevices = allowedDevices
@@ -520,6 +542,7 @@ final class DiskScanner: @unchecked Sendable {
             }
             if let parent {
                 parent.size += frame.size
+                parent.fresh += frame.fresh
                 parent.items += frame.items + 1
                 for k in 0..<parent.kinds.count { parent.kinds[k] += frame.kinds[k] }
                 if !frame.insideRebuildable || parent.insideRebuildable { parent.latest = max(parent.latest, frame.latest) }
@@ -565,6 +588,7 @@ final class DiskScanner: @unchecked Sendable {
             }
 
             frame.size += held.size
+            frame.fresh += held.fresh
             frame.items += held.items
             for k in 0..<frame.kinds.count { frame.kinds[k] += held.kinds[k] }
             frame.latest = max(frame.latest, held.latest)
@@ -576,7 +600,8 @@ final class DiskScanner: @unchecked Sendable {
 
         /// Legge una cartella con getattrlistbulk (una chiamata per decine di voci, niente stat per file), poi scende
         /// nelle sottocartelle. Ricorsiva: la profondità è quella delle cartelle, poche decine di livelli.
-        func walk(_ path: String, name: String, level: Int, modified: TimeInterval, parent: Frame?) {
+        func walk(_ path: String, name: String, level: Int, modified: TimeInterval, created: TimeInterval, id: UInt64,
+                  parent: Frame?) {
             if shared.cancelled { return }
             let fd = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
             var device: Int32 = -1
@@ -592,12 +617,16 @@ final class DiskScanner: @unchecked Sendable {
                 }
             }
             let found = (parent?.insideRebuildable ?? true) ? nil : DiskScanner.artifact(name, parent: parent)
+            // La cartella nuova più alta comanda: dentro di lei conta chi è nato dopo di lei.
+            let inherited = parent?.freshID ?? 0
+            let freshID = inherited > 0 ? inherited : (level > 0 && id > 0 && created >= shared.freshSince ? id : 0)
             let frame = Frame(name: name, path: path, level: level,
                               context: DiskScanner.context(name, path: path, level: level, parent: parent?.context),
                               artifact: found?.artifact, requires: found?.requires,
                               insideRebuildable: found != nil || (parent?.insideRebuildable ?? false),
                               inHome: path.hasPrefix(shared.home + "/"),
-                              modified: modified > 0 ? Date(timeIntervalSince1970: modified) : nil)
+                              modified: modified > 0 ? Date(timeIntervalSince1970: modified) : nil,
+                              freshID: freshID)
             frame.onSystemVolume = device >= 0 ? device == shared.rootDevice : (parent?.onSystemVolume ?? false)
             stats.directories += 1
             guard fd >= 0 else {
@@ -612,7 +641,8 @@ final class DiskScanner: @unchecked Sendable {
             let bufferSize = Shared.bufferSize
             var readItems = 0
             var readBytes: Int64 = 0
-            var subdirs: [(name: String, modified: TimeInterval)] = []
+            var subdirs: [(name: String, modified: TimeInterval, created: TimeInterval, id: UInt64)] = []
+            let freshSince = shared.freshSince
             while true {
                 let count = getattrlistbulk(fd, &request, buffer, bufferSize, 0)
                 if count < 0 {
@@ -646,9 +676,21 @@ final class DiskScanner: @unchecked Sendable {
                         type = p.loadUnaligned(as: UInt32.self)
                         p = p.advanced(by: 4)
                     }
+                    // Le date arrivano nell'ordine dei bit: creazione, modifica, cambio di stato, accesso (timespec
+                    // da 16 byte ciascuna).
+                    var crtime: TimeInterval = 0
+                    if common & DiskScanner.cmnCrTime != 0 {
+                        crtime = TimeInterval(p.loadUnaligned(as: Int.self))
+                        p = p.advanced(by: 16)
+                    }
                     var mtime: TimeInterval = 0
                     if common & DiskScanner.cmnModTime != 0 {
                         mtime = TimeInterval(p.loadUnaligned(as: Int.self))
+                        p = p.advanced(by: 16)
+                    }
+                    var ctime: TimeInterval = 0
+                    if common & DiskScanner.cmnChgTime != 0 {
+                        ctime = TimeInterval(p.loadUnaligned(as: Int.self))
                         p = p.advanced(by: 16)
                     }
                     var atime: TimeInterval = 0
@@ -672,7 +714,7 @@ final class DiskScanner: @unchecked Sendable {
                     }
 
                     if type == DiskScanner.typeDirectory {
-                        subdirs.append((String(cString: namePointer), mtime))
+                        subdirs.append((String(cString: namePointer), mtime, crtime, fileID))
                         continue
                     }
                     if type == DiskScanner.typeRegular {
@@ -689,6 +731,9 @@ final class DiskScanner: @unchecked Sendable {
                     readBytes += size
                     frame.size += size
                     frame.items += 1
+                    let bornAfter = frame.freshID > 0 && fileID >= frame.freshID && ctime >= freshSince
+                    let fresh = crtime >= freshSince || bornAfter ? size : 0
+                    frame.fresh += fresh
                     let kind: FileKind
                     if let context = frame.context {
                         kind = context
@@ -704,7 +749,7 @@ final class DiskScanner: @unchecked Sendable {
                     if size >= minKeep {
                         let fileName = String(cString: namePointer)
                         nodes.append(DiskNode(name: fileName, size: size, kind: kind, isDirectory: false, items: 1,
-                                              modified: Date(timeIntervalSince1970: mtime)))
+                                              modified: Date(timeIntervalSince1970: mtime), fresh: fresh))
                         frame.kept.append(nodes.count - 1)
                         if type == DiskScanner.typeRegular, frame.inHome {
                             let filePath = path + "/" + fileName
@@ -729,14 +774,14 @@ final class DiskScanner: @unchecked Sendable {
             shared.add(items: readItems, bytes: readBytes, current: level <= 3 ? path : nil)
 
             let prefix = path.hasSuffix("/") ? path : path + "/"
-            var children: [(path: String, name: String, modified: TimeInterval)] = []
+            var children: [(path: String, name: String, modified: TimeInterval, created: TimeInterval, id: UInt64)] = []
             for sub in subdirs {
                 let childPath = prefix + sub.name
                 if level == 0, shared.skipped.contains(childPath) {
                     stats.skipped += 1
                     continue
                 }
-                children.append((childPath, sub.name, sub.modified))
+                children.append((childPath, sub.name, sub.modified, sub.created, sub.id))
             }
 
             if level < shared.splitDepth, children.count > 1 {
@@ -753,7 +798,8 @@ final class DiskScanner: @unchecked Sendable {
                         let walker = Walker(shared: shared)
                         let held = frame.emptyCopy()
                         walker.holder = held
-                        walker.walk(child.path, name: child.name, level: level + 1, modified: child.modified, parent: held)
+                        walker.walk(child.path, name: child.name, level: level + 1, modified: child.modified,
+                                    created: child.created, id: child.id, parent: held)
                         out[i] = walker
                     }
                 }
@@ -761,7 +807,8 @@ final class DiskScanner: @unchecked Sendable {
                 for case let walker? in results { merge(walker, into: frame) }
             } else {
                 for child in children {
-                    walk(child.path, name: child.name, level: level + 1, modified: child.modified, parent: frame)
+                    walk(child.path, name: child.name, level: level + 1, modified: child.modified,
+                         created: child.created, id: child.id, parent: frame)
                     if shared.cancelled { return }
                 }
             }
@@ -780,7 +827,7 @@ final class DiskScanner: @unchecked Sendable {
         }
         let kind = frame.context ?? dominant(frame.kinds)
         nodes.append(DiskNode(name: frame.name, size: frame.size, kind: kind, isDirectory: true, items: frame.items,
-                              modified: frame.modified))
+                              modified: frame.modified, fresh: frame.fresh))
         let index = nodes.count - 1
         for c in children { nodes[c].parent = index }
         children.sort { nodes[$0].size > nodes[$1].size }

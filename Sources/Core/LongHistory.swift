@@ -43,6 +43,15 @@ struct DiskForecast: Equatable {
     var daysLeft: Double
 }
 
+/// Un calo netto dello spazio libero in poche ore: "martedì tra le 12 e le 18, −9 GB".
+struct DiskDrop: Equatable, Identifiable {
+    var start: Date
+    var end: Date
+    /// Byte persi (positivo).
+    var bytes: Int64
+    var id: Date { start }
+}
+
 struct LongHistory: Equatable {
     static let retention = 7 * 1440
     private static let magic: UInt32 = 0x57474F48   // "WGOH"
@@ -161,6 +170,38 @@ struct LongHistory: Equatable {
         let days = Double(free) / -slope
         guard days.isFinite, days <= 90 else { return nil }
         return DiskForecast(bytesPerDay: -slope, daysLeft: days)
+    }
+
+    /// I cali dello spazio libero di almeno `minimum` byte in al massimo `hours` ore, dal più recente, senza
+    /// sovrapporsi. Si ragiona per ore (l'ultimo valore di ogni ora): poche centinaia di confronti.
+    func diskDrops(minimum: Int64 = 3_000_000_000, hours: Int32 = 6, limit: Int = 3) -> [DiskDrop] {
+        var hourly: [(hour: Int32, date: Date, free: Double)] = []
+        for p in points where !p.diskFree.isNaN {
+            let hour = p.minute / 60
+            if let last = hourly.last, last.hour == hour {
+                hourly[hourly.count - 1] = (hour, p.date, Double(p.diskFree))
+            } else {
+                hourly.append((hour, p.date, Double(p.diskFree)))
+            }
+        }
+        var candidates: [(from: Int, to: Int, bytes: Double)] = []
+        for j in hourly.indices {
+            var best: (from: Int, bytes: Double)?
+            var i = j - 1
+            while i >= 0, hourly[j].hour - hourly[i].hour <= hours {
+                let drop = hourly[i].free - hourly[j].free
+                if drop > (best?.bytes ?? 0) { best = (i, drop) }
+                i -= 1
+            }
+            if let best, best.bytes >= Double(minimum) { candidates.append((best.from, j, best.bytes)) }
+        }
+        var picked: [(from: Int, to: Int, bytes: Double)] = []
+        for c in candidates.sorted(by: { $0.bytes > $1.bytes }) where picked.count < limit {
+            if picked.allSatisfy({ c.to <= $0.from || c.from >= $0.to }) { picked.append(c) }
+        }
+        return picked
+            .map { DiskDrop(start: hourly[$0.from].date, end: hourly[$0.to].date, bytes: Int64($0.bytes)) }
+            .sorted { $0.start > $1.start }
     }
 
     /// Valori da disegnare: un punto ogni `step` minuti (media), con i buchi lasciati vuoti (nil).

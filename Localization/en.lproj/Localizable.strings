@@ -881,3 +881,25 @@
 "Ventola %d" = "Fan %d";
 "%@ giri/min" = "%@ rpm";
 "Ferma" = "Stopped";
+
+/* 0.9.0 · Cosa è cambiato */
+"%@: %@ di spazio libero in meno." = "%@: %@ less free space.";
+"Alla prossima lettura di tutto il disco qui vedrai cosa è cresciuto da adesso." = "After the next whole-disk scan you'll see here what has grown since now.";
+"Arrivati negli ultimi 7 giorni" = "Arrived in the last 7 days";
+"Attrezzi › Spazio non potrà dire cosa è cresciuto finché non avrai letto il disco altre due volte." = "Tools › Space won't be able to tell what has grown until you've scanned the disk two more times.";
+"Cancella le letture salvate…" = "Delete Saved Scans…";
+"Cancellare le letture salvate?" = "Delete the saved scans?";
+"Cosa è cambiato" = "What Changed";
+"Dalla lettura di %@" = "Since the scan of %@";
+"Di cui liberabili da macOS" = "Of which macOS can free";
+"Di ogni lettura di tutto il disco restano solo le cartelle e i file da 100 MB in su, con il peso. Contengono nomi di cartelle e file: per questo stanno in un file a parte, leggibile solo dal tuo utente, in ~/Library/Application Support/What's Going On. Non escono dal Mac e non finiscono nei report." = "Of each whole-disk scan only folders and files of 100 MB or more are kept, with their size. They contain folder and file names, so they live in a separate file readable only by your user, in ~/Library/Application Support/What's Going On. They never leave your Mac and never go into reports.";
+"File nuovi, o spostati qui da un'altra cartella." = "New files, or files moved here from another folder.";
+"La lettura precedente non aveva l'Accesso completo al disco: alcune crescite sono solo cartelle che ora si vedono." = "The previous scan didn't have Full Disk Access: some growth is just folders that are now visible.";
+"La lettura precedente vedeva più cartelle (aveva l'Accesso completo al disco): alcuni cali sono solo cartelle che ora non si vedono." = "The previous scan saw more folders (it had Full Disk Access): some drops are just folders that are no longer visible.";
+"Letture del disco" = "Disk Scans";
+"Mostra nella mappa: %@" = "Show in the map: %@";
+"Nessuna voce è cambiata di più di 500 MB." = "Nothing changed by more than 500 MB.";
+"Ricorda le ultime 4 letture per dire cosa è cambiato" = "Remember the last 4 scans to tell what changed";
+"Spazio occupato da cache e copie che macOS toglie da solo quando serve: per questo il Finder può mostrare un numero diverso." = "Space used by caches and copies that macOS removes on its own when needed: that's why the Finder may show a different number.";
+"di cui %@ che macOS libera da solo quando serve" = "of which %@ macOS frees on its own when needed";
+"Altro in %@" = "Other in %@";

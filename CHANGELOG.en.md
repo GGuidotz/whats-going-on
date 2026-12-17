@@ -3,6 +3,18 @@
 English notes, same format as CHANGELOG.md (the Italian one is the reference). The app uses these when its language
 is English; versions missing here fall back to the Italian notes.
 
+## 0.9.0 · 2026-12-17
+
+Space: what changed, not just what takes up room.
+
+### New features
+- **What Changed.** After a whole-disk scan, Tools › Space tells you when free space dropped in the last 7 days ("Wed 3 Dec, 9:00–14:00: 8 GB less") and what has grown since the previous scan, at the level that really explains the growth. One click shows it in the map.
+- **Arrived in the last 7 days.** Even on the first scan: the folders that received the most new files. It also catches files with fake dates, like iPhone firmware stamped 2007.
+- **Purgeable space.** Next to free space, how much macOS frees on its own when needed: it explains why the Finder may show a different number.
+
+### Improvements
+- **Remembered scans, under your control.** The last 4 whole-disk scans stay on your Mac in a separate file readable only by your user; turn them off or delete them in Settings › General.
+
 ## 0.8.1 · 2026-12-13
 
 Fans, in the Temperature card.

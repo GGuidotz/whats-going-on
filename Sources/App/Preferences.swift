@@ -86,6 +86,13 @@ final class Preferences: ObservableObject {
     @Published var autoCheckUpdates: Bool { didSet { defaults.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
     /// La cronologia di 7 giorni salvata sul Mac (solo numeri). Spenta: il file si cancella.
     @Published var keepsHistory: Bool { didSet { defaults.set(keepsHistory, forKey: "keepsHistory") } }
+    /// Le ultime letture del disco, per dire cosa è cambiato (ScanArchive). Spenta: il file si cancella.
+    @Published var keepsScans: Bool {
+        didSet {
+            defaults.set(keepsScans, forKey: "keepsScans")
+            if !keepsScans { ScanArchive.delete() }
+        }
+    }
 
     init() {
         func load<T: Decodable>(_ key: String, _ fallback: T) -> T {
@@ -116,6 +123,7 @@ final class Preferences: ObservableObject {
         alertDestination = load("alertDestination", AlertDestination.cocaine)
         autoCheckUpdates = UserDefaults.standard.object(forKey: "autoCheckUpdates") as? Bool ?? true
         keepsHistory = UserDefaults.standard.object(forKey: "keepsHistory") as? Bool ?? true
+        keepsScans = UserDefaults.standard.object(forKey: "keepsScans") as? Bool ?? true
         Localization.language = language
         ColorScale.current = colorScale
     }
