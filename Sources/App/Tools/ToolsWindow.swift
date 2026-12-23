@@ -1,6 +1,6 @@
 // La finestra degli Attrezzi: Spazio (cosa occupa il disco), App (memoria, CPU, energia, disco e rete), Avvio (cosa
-// parte da solo, con gli orfani), Tastiera (chi intercetta i tasti), Disinstalla e Manutenzione (dischi, installer,
-// fuso orario, rete).
+// parte da solo, con gli orfani), Tastiera (chi intercetta i tasti), Disinstalla, Manutenzione (dischi, installer,
+// fuso orario, rete) e Wi-Fi (modem o ripetitore).
 // Si apre solo quando la chiami: dal pannello, da un avviso, dal menu della voce nella barra. Chiusa, se ne va tutto: albero del disco, viste,
 // consigli. Mole resta nel modello dell'app, così un comando avviato finisce anche a finestra chiusa.
 
@@ -8,7 +8,7 @@ import AppKit
 import SwiftUI
 
 enum ToolsTab: String, CaseIterable, Identifiable {
-    case space, apps, startup, keyboard, uninstall, maintenance
+    case space, apps, startup, keyboard, uninstall, maintenance, wifi
     var id: String { rawValue }
 
     var title: String {
@@ -19,6 +19,7 @@ enum ToolsTab: String, CaseIterable, Identifiable {
         case .keyboard: L("Tastiera")
         case .uninstall: L("Disinstalla")
         case .maintenance: L("Manutenzione")
+        case .wifi: L("Wi-Fi")
         }
     }
 
@@ -30,6 +31,7 @@ enum ToolsTab: String, CaseIterable, Identifiable {
         case .keyboard: "keyboard"
         case .uninstall: "xmark.bin"
         case .maintenance: "wrench.and.screwdriver"
+        case .wifi: "wifi"
         }
     }
 }
@@ -93,6 +95,7 @@ final class ToolsWindowController: NSObject, NSWindowDelegate {
                 self?.state?.spaceAdvice.reset()
                 self?.state?.appsAdvice.reset()
                 AppModel.shared.monitor.needs.liveProcesses = false
+                AppModel.shared.wifi.toolOpen = false
                 self?.window?.contentViewController = nil
                 self?.window = nil
                 self?.state = nil
@@ -132,6 +135,8 @@ struct ToolsView: View {
                 UninstallView(model: state.uninstall)
             case .maintenance:
                 MaintenanceView(model: state.maintenance)
+            case .wifi:
+                WiFiView(model: model.wifi)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -148,7 +153,7 @@ struct ToolsView: View {
     }
 }
 
-/// Le schede, nella stessa barra a capsula delle impostazioni (Sguardo): la scheda scelta mostra il nome. ⌘1…⌘6.
+/// Le schede, nella stessa barra a capsula delle impostazioni (Sguardo): la scheda scelta mostra il nome. ⌘1…⌘7.
 private struct ToolsTabBar: View {
     @Binding var selection: ToolsTab
 

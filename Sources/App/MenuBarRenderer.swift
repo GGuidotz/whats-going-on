@@ -20,6 +20,8 @@ struct MenuBarEntry: Equatable {
         /// Un numero con la sua unità ("42" "%"); `template` è il numero più largo previsto, per la larghezza fissa.
         case gauge(number: String, unit: String, template: String, severity: Double, bars: [Bar])
         case network(up: String, down: String, upActive: Bool, downActive: Bool)
+        /// Una parola ("Modem"), senza scala del carico.
+        case text(String)
     }
 
     var module: MenuBarModule
@@ -43,6 +45,8 @@ enum MenuBarRenderer {
     private static let unitKern: CGFloat = -0.5
     private static let networkFont = tabular(NSFont.systemFont(ofSize: 10.5, weight: .semibold, width: .condensed))
 
+    private static let wordFont = NSFont.systemFont(ofSize: 13, weight: .medium, width: .condensed)
+
     /// La sigla in colonna: più corta è, più grandi le lettere (3 lettere 6,5 pt, 4 lettere 5,5 pt).
     private static func labelFont(letters: Int) -> NSFont {
         NSFont.systemFont(ofSize: letters <= 3 ? 6.5 : 5.5, weight: .heavy)
@@ -59,7 +63,8 @@ enum MenuBarRenderer {
     // MARK: - Dati
 
     /// Le voci da disegnare, solo per i moduli che questo Mac fornisce.
-    static func entries(_ modules: [MenuBarModule], snapshot s: Snapshot, history h: History, graphs: Bool) -> [MenuBarEntry] {
+    static func entries(_ modules: [MenuBarModule], snapshot s: Snapshot, history h: History, graphs: Bool,
+                        wifi: String?) -> [MenuBarEntry] {
         // Gravità e altezze a passi di 1/40: a valori fermi l'immagine resta uguale e non si ridisegna (StatusItem).
         func step(_ v: Double) -> Double { (v * 40).rounded() / 40 }
         func bars(_ metric: Metric, scale: Double = 1, severity: (Double) -> Double) -> [MenuBarEntry.Bar] {
@@ -109,6 +114,8 @@ enum MenuBarRenderer {
                 return MenuBarEntry(module: m, label: L("WATT"), content: .gauge(
                     number: "\(Int(abs(w).rounded()))", unit: "", template: "99", severity: step(Severity.watts(w)),
                     bars: bars(.power, scale: peak, severity: Severity.watts)))
+            case .wifi:
+                return wifi.map { MenuBarEntry(module: m, label: L("WIFI"), content: .text($0)) }
             }
         }
     }
@@ -121,6 +128,8 @@ enum MenuBarRenderer {
                 return "\(e.module.title) \(number)\(unit.isEmpty ? " W" : unit)"
             case let .network(up, down, _, _):
                 return L("Rete: download %@, upload %@", down, up)
+            case let .text(text):
+                return L("Wi-Fi: %@", text)
             }
         }
         .joined(separator: ", ")
@@ -167,6 +176,8 @@ enum MenuBarRenderer {
             return lead + graph + numberWidth + unitWidth
         case let .network(up, down, _, _):
             return lead + arrowColumn + networkNumbers(up, down)
+        case let .text(text):
+            return lead + textWidth(text, wordFont)
         }
     }
 
@@ -202,6 +213,10 @@ enum MenuBarRenderer {
             if !unit.isEmpty {
                 drawText(unit, font: valueFont, color: color, x: cursor + numberWidth + unitKern, baseline: baseline)
             }
+
+        case let .text(text):
+            drawText(text, font: wordFont, color: dark ? NSColor(white: 1, alpha: 0.95) : NSColor(white: 0, alpha: 0.85),
+                     x: cursor, baseline: (height - wordFont.capHeight) / 2)
 
         case let .network(up, down, upActive, downActive):
             // numeri a sinistra, subito dopo la freccia: lo spazio libero dei valori corti resta in fondo alla voce

@@ -118,6 +118,8 @@ enum DiagnosticsReport {
 
         section("Preferences")
         row("Menu bar", prefs.visibleModules.map(\.rawValue).joined(separator: ", ") + " (\(prefs.style.rawValue))")
+        // Solo stato e conteggio: nomi di rete, BSSID ed etichette non entrano nel report.
+        row("Wi-Fi", "location permission \(model.wifi.permission.rawValue), \(model.wifi.labels.count) labels")
         row("Interval", "\(prefs.interval) s, temperature every \(Int(prefs.temperatureInterval)) s with panel closed")
         if let own = s.ownUsage {
             row("This app now", "\(Format.corePercent(own.cpu)) CPU, \(Format.bytes(own.memory))")

@@ -1,0 +1,4 @@
+/* Italiano: i testi sono quelli di Resources/Info.plist, ripetuti perché macOS non ripieghi sull'inglese. */
+"NSLocationUsageDescription" = "Serve a riconoscere il punto di accesso Wi-Fi (modem o ripetitore), che macOS mostra solo con questo permesso. La posizione non viene letta né salvata.";
+"NSLocationWhenInUseUsageDescription" = "Serve a riconoscere il punto di accesso Wi-Fi (modem o ripetitore), che macOS mostra solo con questo permesso. La posizione non viene letta né salvata.";
+"NSAppleEventsUsageDescription" = "Serve per eseguire nel Terminale il comando di aggiornamento, solo quando lo chiedi tu.";

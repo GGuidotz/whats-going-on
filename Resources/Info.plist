@@ -35,6 +35,10 @@
 	<string>© 2026 gguidotz · github.com/GGuidotz/whats-going-on</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Serve per eseguire nel Terminale il comando di aggiornamento, solo quando lo chiedi tu.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Serve a riconoscere il punto di accesso Wi-Fi (modem o ripetitore), che macOS mostra solo con questo permesso. La posizione non viene letta né salvata.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Serve a riconoscere il punto di accesso Wi-Fi (modem o ripetitore), che macOS mostra solo con questo permesso. La posizione non viene letta né salvata.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

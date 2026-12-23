@@ -26,7 +26,7 @@ your Mac.
 |---|---|
 | CPU | user and system, processor, load average, uptime, macOS thermal state, Spotlight indexing, processes busy for a long time (system ones included), per-core load (advanced mode), busiest apps |
 | Memory | pressure, app, wired, compressed and the data it holds, swap with its change over the last 30 minutes and write speed, apps using the most memory (compressed included) |
-| Network | download and upload speed, traffic since launch, local address |
+| Network | download and upload speed, traffic since launch, local address; on Wi-Fi, whether you're on the router or the extender, with the signal |
 | Temperature | chip and GPU; every sensor and fan speeds in advanced mode (where there are fans: Hackintosh with SMCSuperIO too) |
 | GPU | usage and memory (advanced mode) |
 | Disk | free and used space, when it will be full at the pace of the last few days |
@@ -76,6 +76,10 @@ alert):
   on a data disk, EFI or installer partitions to unmount), forgotten macOS installers on every disk (to the Trash after a
   confirmation), a time zone warning when there's no Wi-Fi, and a network test (speed, latency under load, packets lost
   towards the router and the internet). Commands that need the password open in Terminal: the app never runs them itself.
+- **Wi-Fi**: which device you're connected to (router or extender) and every access point on the same network, with band,
+  channel and signal in plain words. Connect to one you choose or to the strongest (5 GHz if at least -70 dBm, otherwise
+  the strongest); or restart Wi-Fi. Each access point can be labeled Router or Extender, with a name of your own: your
+  choice beats automatic detection. The same label can go in the menu bar (off by default).
 - **Mole**: if you have [Mole](https://github.com/tw93/Mole) (`brew install mole`), preview and clean with `mo clean`
   and maintenance with `mo optimize`, inside the app. Mole is a separate program (GPL-3.0): we call it, we don't bundle
   it.
@@ -116,7 +120,10 @@ cd whats-going-on
 ./build.sh --install
 ```
 
-The app asks for no privacy permissions: it only reads system counters. It checks for updates on its own (every 6 hours,
+The app needs no privacy permissions to work: it only reads system counters. Wi-Fi is the exception: macOS only gives the
+network name and access points to apps with Location permission, requested when you use Tools › Wi-Fi or turn on the menu
+bar item, never at launch. Your location isn't read; networks, addresses and labels stay on your Mac and never enter
+diagnostics. The Wi-Fi password, if needed to connect, is typed once and lives only in your keychain. It checks for updates on its own (every 6 hours,
 can be turned off) and Settings › Updates shows what's new and the command to update.
 
 ## Feedback
@@ -146,6 +153,8 @@ Settings › Feedback (or right-click the menu bar item › Send Feedback):
   silicon.
 - Per-app network comes from macOS's `nettop`, run only while the Apps tool is open.
 - No fans: recent Macs don't need it, and controlling them would require administrator privileges.
+- Router or extender is detected by comparing the access points' addresses with the router's: with two devices of the same
+  brand it can be wrong, and a label fixes it. After a switch macOS is still free to move on its own.
 - The app isn't notarized: no Apple Developer account. Published versions are signed with a stable local identity, so
   macOS remembers Full Disk Access across updates.
 - The map doesn't read `/System` (the sealed system volume) or Time Machine snapshots: that space shows up as "Not

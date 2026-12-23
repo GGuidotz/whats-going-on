@@ -1,0 +1,4 @@
+/* Le richieste di permesso di macOS, in inglese (l'italiano è in Resources/Info.plist). */
+"NSLocationUsageDescription" = "Needed to recognize the Wi-Fi access point (router or extender): macOS only shows it with this permission. Your location is never read or saved.";
+"NSLocationWhenInUseUsageDescription" = "Needed to recognize the Wi-Fi access point (router or extender): macOS only shows it with this permission. Your location is never read or saved.";
+"NSAppleEventsUsageDescription" = "Needed to run the update command in Terminal, only when you ask.";

@@ -20,6 +20,7 @@ struct PanelView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var prefs: Preferences
     @ObservedObject var updater: Updater
+    @ObservedObject var wifi: WiFiModel
     var close: () -> Void
     @State private var contentHeight: CGFloat = 420
     @State private var footerHeight: CGFloat = 50
@@ -28,6 +29,7 @@ struct PanelView: View {
         self.model = model
         prefs = model.prefs
         updater = model.updater
+        wifi = model.wifi
         self.close = close
     }
 
@@ -35,7 +37,7 @@ struct PanelView: View {
 
     var body: some View {
         ScrollView {
-            SystemPanel(monitor: model.monitor, advanced: prefs.advanced, tools: tools,
+            SystemPanel(monitor: model.monitor, advanced: prefs.advanced, tools: tools, wifi: panelWiFi,
                         belowSummary: AnyView(WhySlowBox(model: model, advice: model.diagnosisAdvice, prefs: prefs,
                                                          openTool: openTool)))
                 .padding(.horizontal, 12)
@@ -72,6 +74,16 @@ struct PanelView: View {
         PanelTools(space: { close(); model.showTools(.space) },
                    memory: { close(); model.showTools(.apps, measure: .memory) },
                    cpu: { close(); model.showTools(.apps, measure: .cpu) })
+    }
+
+    /// Il Wi-Fi nella riga Rete. Nil su Ethernet, a Wi-Fi spento o assente: la riga resta com'era.
+    private var panelWiFi: PanelWiFi? {
+        guard wifi.isRelevant else { return nil }
+        let point = wifi.activePoint
+        return PanelWiFi(device: point.map { wifi.device($0).title }, band: point?.band.title, signal: point?.signalText,
+                         status: wifi.busyText ?? wifi.message, isBusy: wifi.isBusy || wifi.scanning,
+                         joinBest: point == nil ? nil : { wifi.joinBest() },
+                         open: { close(); model.showTools(.wifi) })
     }
 
     private var footer: some View {
