@@ -3,7 +3,7 @@
 import Foundation
 
 enum MenuBarModule: String, CaseIterable, Codable, Identifiable {
-    case cpu, memory, network, temperature, gpu, disk, power
+    case cpu, memory, network, temperature, gpu, disk, power, wifi
     var id: String { rawValue }
 
     var title: String {
@@ -15,6 +15,7 @@ enum MenuBarModule: String, CaseIterable, Codable, Identifiable {
         case .gpu: L("GPU")
         case .disk: L("Disco")
         case .power: L("Consumo")
+        case .wifi: L("Modem o ripetitore")
         }
     }
 
@@ -27,6 +28,7 @@ enum MenuBarModule: String, CaseIterable, Codable, Identifiable {
         case .gpu: "square.stack.3d.up"
         case .disk: "internaldrive"
         case .power: "bolt"
+        case .wifi: "wifi"
         }
     }
 }

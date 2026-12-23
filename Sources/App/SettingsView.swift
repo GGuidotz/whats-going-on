@@ -260,7 +260,39 @@ private struct MenuBarSettings: View {
             } footer: {
                 SGFootnote(L("L'ordine dall'alto in basso è quello da sinistra a destra nella barra. Temperatura, GPU e consumo compaiono solo se questo Mac li fornisce."))
             }
+
+            WiFiLabelNote(wifi: AppModel.shared.wifi, isOn: prefs.enabledModules.contains(.wifi))
         }
+    }
+}
+
+/// Perché l'etichetta "Modem o ripetitore" chiede la Localizzazione, e cosa fare se è negata.
+private struct WiFiLabelNote: View {
+    @ObservedObject var wifi: WiFiModel
+    var isOn: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SGFootnote(L("Modem o ripetitore dice a quale apparecchio Wi-Fi sei collegato, con il nome scelto in Attrezzi › Wi-Fi. Accendendola macOS chiede il permesso Localizzazione, l'unico modo per leggere il punto di accesso: la posizione non viene letta. Con il cavo di rete non compare."))
+            if isOn, wifi.permission == .notAsked {
+                HStack(spacing: 8) {
+                    Text(L("Manca ancora il permesso Localizzazione."))
+                        .font(SG.Font.caption)
+                        .foregroundStyle(SG.Ink.secondary)
+                    Button(L("Continua…")) { wifi.requestPermission() }
+                        .buttonStyle(.sgSecondary)
+                }
+            } else if isOn, wifi.permission == .denied {
+                HStack(spacing: 8) {
+                    Label(L("Il permesso Localizzazione è spento."), systemImage: "exclamationmark.circle.fill")
+                        .font(SG.Font.caption)
+                        .foregroundStyle(.orange)
+                    Button(L("Apri Impostazioni")) { wifi.openLocationSettings() }
+                        .buttonStyle(.sgSecondary)
+                }
+            }
+        }
+        .padding(.horizontal, SG.Space.sectionTitleInset)
     }
 }
 
@@ -366,10 +398,16 @@ private struct ColorScaleSection: View {
 struct MenuBarPreview: View {
     @ObservedObject var monitor: SystemMonitor
     @ObservedObject var prefs: Preferences
+    @ObservedObject private var wifi = AppModel.shared.wifi
+
+    init(monitor: SystemMonitor, prefs: Preferences) {
+        self.monitor = monitor
+        self.prefs = prefs
+    }
 
     var body: some View {
         let entries = MenuBarRenderer.entries(prefs.visibleModules, snapshot: monitor.snapshot, history: monitor.history,
-                                              graphs: prefs.style == .graphs)
+                                              graphs: prefs.style == .graphs, wifi: wifi.menuBarLabel)
         HStack(spacing: 10) {
             strip(entries, dark: false)
             strip(entries, dark: true)

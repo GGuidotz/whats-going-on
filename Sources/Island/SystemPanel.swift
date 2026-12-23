@@ -38,10 +38,25 @@ struct PanelTools {
     var cpu: () -> Void
 }
 
+/// Il Wi-Fi nella riga Rete, da chi ospita la pagina: a quale apparecchio è collegato il Mac e come cambiarlo.
+struct PanelWiFi {
+    /// "Modem", "Ripetitore" o il nome scelto; nil senza il permesso o senza rete.
+    var device: String?
+    var band: String?
+    /// "-58 dBm, buono"
+    var signal: String?
+    /// Cosa sta succedendo, o l'esito dell'ultimo gesto.
+    var status: String?
+    var isBusy: Bool
+    var joinBest: (() -> Void)?
+    var open: () -> Void
+}
+
 struct SystemPanel: View {
     @ObservedObject var monitor: SystemMonitor
     var advanced: Bool
     var tools: PanelTools? = nil
+    var wifi: PanelWiFi? = nil
     /// Sotto la frase: il pulsante "Perché è lento?" e la sua risposta, se chi ospita la pagina li offre.
     var belowSummary: AnyView? = nil
 
@@ -159,7 +174,7 @@ struct SystemPanel: View {
         let n = s.network
         MetricRow(symbol: "arrow.up.arrow.down", title: L("Rete"),
                   value: n.map { "↓ " + Format.rate($0.download) } ?? "–",
-                  caption: n.map { "↑ " + Format.rate($0.upload) },
+                  caption: networkCaption,
                   values: h.recent(.download, 60), upperBound: nil, secondary: h.recent(.upload, 60),
                   tint: Palette.download, secondaryTint: Palette.upload,
                   trend: trendText(h[.download]),
@@ -173,6 +188,37 @@ struct SystemPanel: View {
                     DetailLine(label: L("Indirizzo locale"), value: n.interface.map { "\(ip) (\($0))" } ?? ip)
                 }
             }
+            if let wifi { wifiDetail(wifi) }
+        }
+    }
+
+    /// L'upload e, sotto, l'apparecchio Wi-Fi con il segnale.
+    private var networkCaption: String? {
+        // Spazi e trattino che non vanno a capo: "-58 dBm, buono" resta su una riga.
+        let signal = wifi?.signal?.replacingOccurrences(of: " ", with: "\u{a0}").replacingOccurrences(of: "-", with: "\u{2011}")
+        let device = wifi?.device.map { name in signal.map { name + " · " + $0 } ?? name }
+        let lines = [s.network.map { "↑ " + Format.rate($0.upload) }, device].compactMap { $0 }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    @ViewBuilder private func wifiDetail(_ wifi: PanelWiFi) -> some View {
+        if let device = wifi.device {
+            DetailHeading(text: L("Wi-Fi"))
+            DetailLine(label: L("Collegato a"), value: device)
+            if let band = wifi.band, let signal = wifi.signal {
+                DetailLine(label: L("Segnale"), value: band + " · " + signal)
+            }
+        }
+        if let status = wifi.status {
+            Text(status).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        HStack(spacing: 8) {
+            if let joinBest = wifi.joinBest {
+                ToolButton(title: L("Collegati al più forte"), symbol: "wifi", action: joinBest)
+                    .disabled(wifi.isBusy)
+            }
+            ToolButton(title: wifi.device == nil ? L("Modem o ripetitore…") : L("Wi-Fi…"),
+                       symbol: "wrench.and.screwdriver", action: wifi.open)
         }
     }
 

@@ -3,6 +3,17 @@
 Formato: `## <versione> · <data>`, poi `### Novità`, `### Miglioramenti`, `### Correzioni`, una riga `- ` per
 cambiamento. L'app mostra la sezione della sua versione in Impostazioni › Aggiornamenti (Sources/App/Changelog.swift).
 
+## 0.10.0 · 2026-12-23
+
+Wi-Fi: sei sul modem o sul ripetitore, e come passare al più forte.
+
+### Novità
+- **Attrezzi › Wi-Fi.** A quale apparecchio è collegato il Mac e tutti i punti di accesso della stessa rete, con banda, canale e segnale spiegato in parole. Ti colleghi a quello che vuoi, o al più forte con un clic; se non basta, c'è il riavvio del Wi-Fi.
+- **Etichette.** Per ogni punto scegli Modem, Ripetitore o Automatico e, se vuoi, un nome. La tua scelta vince sul riconoscimento e resta salvata. Se altri punti sembrano dello stesso apparecchio li vedi elencati e decidi se includerli.
+- **Nel pannello.** La riga Rete mostra l'apparecchio con il segnale e, aperta, il pulsante per passare al più forte. Con il cavo di rete resta com'era.
+- **Nella barra dei menu.** Una voce in più, spenta di base: "Modem", "Ripetitore" o il nome scelto. Si accende in Impostazioni › Barra dei menu.
+- **Permesso Localizzazione, solo per il Wi-Fi.** macOS mostra i punti di accesso solo con questo permesso: si chiede quando usi la scheda o accendi la voce nella barra, mai all'avvio. La posizione non viene letta; reti, indirizzi e nomi restano sul Mac.
+
 ## 0.9.0 · 2026-12-17
 
 Spazio: cosa è cambiato, non solo cosa occupa.

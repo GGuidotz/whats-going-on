@@ -54,6 +54,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         model.prefs.objectWillChange.receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.redraw() }
             .store(in: &bag)
+        model.wifi.$menuBarLabel.receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.redraw() }
+            .store(in: &bag)
         // La barra torna visibile (uscita dallo schermo intero, barra che ricompare): subito i valori di adesso.
         NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)
             .receive(on: RunLoop.main)
@@ -80,7 +83,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         lastRedraw = Date()
         let prefs = model.prefs, monitor = model.monitor
         let entries = MenuBarRenderer.entries(prefs.visibleModules, snapshot: monitor.snapshot, history: monitor.history,
-                                              graphs: prefs.style == .graphs)
+                                              graphs: prefs.style == .graphs, wifi: model.wifi.menuBarLabel)
         let state = Drawn(entries: entries, dark: isDark, layout: prefs.menuBarLayout, scale: prefs.colorScale,
                           tip: model.monitor.summary.title)
         guard state != drawn else { return }
@@ -136,6 +139,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         menu.addItem(withTitle: L("Cosa parte da solo…"), action: #selector(openStartup), keyEquivalent: "").target = self
         menu.addItem(withTitle: L("Chi intercetta la tastiera…"), action: #selector(openKeyboard), keyEquivalent: "").target = self
         menu.addItem(withTitle: L("Disinstalla app…"), action: #selector(openUninstall), keyEquivalent: "").target = self
+        menu.addItem(withTitle: L("Wi-Fi, modem o ripetitore…"), action: #selector(openWiFi), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: L("Impostazioni…"), action: #selector(openSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: L("Novità e aggiornamenti…"), action: #selector(openUpdates), keyEquivalent: "").target = self
@@ -153,6 +157,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     @objc private func openUninstall() { model.showTools(.uninstall) }
     @objc private func openStartup() { model.showTools(.startup) }
     @objc private func openKeyboard() { model.showTools(.keyboard) }
+    @objc private func openWiFi() { model.showTools(.wifi) }
     @objc private func openSettings() { model.showSettings(.general) }
     @objc private func openUpdates() { model.showSettings(.updates) }
     @objc private func openFeedback() { model.showSettings(.feedback) }
@@ -160,7 +165,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     // MARK: - NSPopoverDelegate
 
     nonisolated func popoverDidShow(_ notification: Notification) {
-        MainActor.assumeIsolated { model.monitor.isPanelOpen = true }
+        MainActor.assumeIsolated {
+            model.monitor.isPanelOpen = true
+            model.wifi.panelOpen = true
+        }
     }
 
     nonisolated func popoverWillClose(_ notification: Notification) {
@@ -170,6 +178,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     nonisolated func popoverDidClose(_ notification: Notification) {
         MainActor.assumeIsolated {
             model.monitor.isPanelOpen = false
+            model.wifi.panelOpen = false
             popover.contentViewController = nil
         }
     }

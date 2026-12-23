@@ -36,6 +36,11 @@ App macOS per la barra dei menu (Swift/SwiftUI, macOS 14+), companion di Cocaine
   solo a finestra aperta. Si toglie solo nel Cestino, con conferma. Mole (GPL-3.0) si chiama come programma esterno,
   mai copiato. Apple Intelligence dietro `#if canImport(FoundationModels)` e `#available(macOS 26, *)`, collegata
   debole da build.sh.
+- Wi-Fi (`Sources/App/WiFi`, scheda `Tools/WiFiTool.swift`, logica in `Core/AccessPoints.swift` e `Core/Gateway.swift`,
+  prove con `tools/wifi-check/run.sh`): spento finché nessuno guarda (toolOpen, panelOpen, inMenuBar); scansione solo a
+  scheda aperta o su richiesta. Permesso Localizzazione chiesto solo dalla scheda o accendendo la voce nella barra, mai
+  all'avvio. SSID, BSSID, nomi scelti e password mai in `diag`, report, cronologia o test (solo indirizzi inventati).
+  Password solo nel Portachiavi, salvata dopo che ha funzionato, cancellata solo se rifiutata (`JoinFailure`).
 - Processi di root e degli utenti di sistema: proc_pid_rusage, proc_pidinfo e kinfo_proc non li leggono (provato su
   macOS 27.2); si usa `/bin/ps` (setuid) in `Core/BackgroundActivity.swift`, ogni minuto a pannello chiuso (circa 35 ms a lettura).
 - Cronologia lunga (`Core/LongHistory.swift`): un punto al minuto, 7 giorni, solo numeri, in

@@ -26,7 +26,7 @@ semplici, sul Mac.
 |---|---|
 | CPU | utente e sistema, processore, carico medio, da quanto è acceso, stato termico di macOS, Spotlight che indicizza, processi che lavorano da molto (anche di sistema), carico di ogni core (modalità avanzata), app più attive |
 | Memoria | pressione, app, riservata, compressa e dati che contiene, swap con la variazione degli ultimi 30 minuti e la velocità di scrittura, app che usano più memoria (compressa inclusa) |
-| Rete | velocità di download e upload, traffico da quando è aperta, indirizzo locale |
+| Rete | velocità di download e upload, traffico da quando è aperta, indirizzo locale; su Wi-Fi, se sei sul modem o sul ripetitore, con il segnale |
 | Temperatura | chip e GPU; tutti i sensori e i giri delle ventole in modalità avanzata (dove ci sono: anche Hackintosh con SMCSuperIO) |
 | GPU | utilizzo e memoria (modalità avanzata) |
 | Disco | spazio libero e occupato, quando sarà pieno al ritmo degli ultimi giorni |
@@ -75,6 +75,10 @@ Su richiesta, in una finestra loro (⌘T dal pannello, i pulsanti nelle righe Di
   su tutti i dischi (nel Cestino con conferma), l'avviso sul fuso orario senza Wi-Fi e la prova della rete (velocità,
   ritardo sotto carico, pacchetti persi verso router e internet). I comandi che chiedono la password si aprono nel
   Terminale: l'app non li esegue da sola.
+- **Wi-Fi**: a quale apparecchio sei collegato (modem o ripetitore) e tutti i punti di accesso della stessa rete, con
+  banda, canale e segnale in parole. Ti colleghi a un punto scelto o al più forte (5 GHz se almeno -70 dBm, altrimenti
+  il più forte); in alternativa riavvii il Wi-Fi. Ogni punto si può etichettare come Modem o Ripetitore, con un nome
+  libero: la scelta vince sul riconoscimento automatico. La stessa etichetta può stare nella barra dei menu (spenta di base).
 - **Mole**: se hai [Mole](https://github.com/tw93/Mole) (`brew install mole`), anteprima e pulizia con `mo clean` e
   manutenzione con `mo optimize`, dentro l'app. Mole è un programma a parte (GPL-3.0): lo chiamiamo, non lo includiamo.
 - **Apple Intelligence** (sperimentale): consigli scritti dal modello sul Mac, senza rete.
@@ -115,7 +119,11 @@ cd whats-going-on
 ./build.sh --install
 ```
 
-L'app non chiede permessi di privacy: legge solo contatori di sistema. Controlla da sola gli aggiornamenti (ogni 6 ore,
+Per funzionare l'app non chiede permessi di privacy: legge solo contatori di sistema. Fa eccezione il Wi-Fi, perché
+macOS dà nome della rete e punti di accesso solo con il permesso Localizzazione, che si chiede quando usi Attrezzi › Wi-Fi o
+accendi la voce nella barra, mai all'avvio. La posizione non viene letta; reti, indirizzi ed etichette restano sul Mac e
+non entrano nella diagnostica. La password Wi-Fi, se serve per collegarsi, si scrive una volta e sta solo nel
+Portachiavi. Controlla da sola gli aggiornamenti (ogni 6 ore,
 si può spegnere) e in Impostazioni › Aggiornamenti mostra le novità e il comando per aggiornare.
 
 ## Feedback
@@ -145,6 +153,8 @@ Impostazioni › Feedback (o clic destro sulla voce nella barra › Invia un fee
   silicon.
 - La rete per app viene da `nettop` di macOS, chiamato solo con l'attrezzo App aperto.
 - Niente ventole: sui Mac recenti non servono, e controllarle richiederebbe privilegi di amministratore.
+- Modem o ripetitore si riconosce confrontando gli indirizzi dei punti con quello del router: con due apparecchi della
+  stessa marca può sbagliare, e si corregge con un'etichetta. Dopo un passaggio macOS resta libero di spostarsi da solo.
 - L'app non è notarizzata: niente account Apple Developer. Le versioni pubblicate sono firmate con un'identità locale
   stabile, così macOS ricorda l'Accesso completo al disco tra un aggiornamento e l'altro.
 - La mappa non legge `/System` (il volume di sistema sigillato) né gli snapshot di Time Machine: quello spazio compare
@@ -156,10 +166,10 @@ Impostazioni › Feedback (o clic destro sulla voce nella barra › Invia un fee
 |---|---|
 | `Sources/Core` | Il motore: lettori (CPU, memoria, rete, disco, batteria, processi anche di sistema, sensori, GPU, tastiera, avvio), cronologia breve e lunga, frase, "Perché è lento?", avvisi, scala del carico, lettura del disco e consigli degli attrezzi. Solo Foundation, IOKit e CoreGraphics |
 | `Sources/Island` | Le viste SwiftUI della pagina "Sistema": le usa il pannello e sono pensate per l'isola di Cocaine |
-| `Sources/App` | Avvio AppKit, voce colorata nella barra, pannello, impostazioni, avvisi, aggiornamenti, feedback; in `Tools` gli attrezzi (mappa, app, Mole, Apple Intelligence) |
+| `Sources/App` | Avvio AppKit, voce colorata nella barra, pannello, impostazioni, avvisi, aggiornamenti, feedback; in `Tools` gli attrezzi (mappa, app, Mole, Apple Intelligence), in `WiFi` letture e collegamento Wi-Fi |
 | `Resources/Icon` | Icona Liquid Glass (`WhatsGoingOn.icon`, Icon Composer) e icona classica di ripiego |
 | `Localization` | Italiano (la chiave è il testo) e inglese |
-| `tools` | Controllo delle traduzioni, disegno dell'icona, controllo dell'icona compilata |
+| `tools` | Controllo delle traduzioni, disegno dell'icona, controllo dell'icona compilata, prove della logica Wi-Fi (`tools/wifi-check/run.sh`) |
 
 Pubblicare una versione: aumenta `VERSION`, aggiungi la sezione in `CHANGELOG.md`, poi `./release.sh` (release su
 GitHub con il DMG e aggiornamento del cask nel tap).

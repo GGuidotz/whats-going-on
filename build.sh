@@ -50,6 +50,7 @@ SGUARDO="${SGUARDO_DIR:-Vendor/Sguardo}/swift/Sources/Sguardo"
 [ -d "$SGUARDO" ] || { echo "Manca Sguardo: esegui git submodule update --init" >&2; exit 1; }
 SOURCES+=("$SGUARDO"/*.swift)
 # Apple Intelligence (FoundationModels, macOS 26): collegato "debole", così l'app parte anche su macOS 14 e 15.
+# CoreWLAN, CoreLocation e SystemConfiguration (Attrezzi › Wi-Fi) si collegano da soli con gli import.
 LINK=()
 SDK=$(xcrun --show-sdk-path 2>/dev/null || true)
 if [ -n "$SDK" ] && [ -d "$SDK/System/Library/Frameworks/FoundationModels.framework" ]; then
@@ -82,10 +83,11 @@ if [ "${WGO_ICON:-}" != classic ]; then
   ACTOOL=$(xcrun --find actool 2>/dev/null || true)
   if [ -n "$ACTOOL" ]; then
     rm -rf "$BUILD/icon-out"; mkdir -p "$BUILD/icon-out"
-    if "$ACTOOL" Resources/Icon/WhatsGoingOn.icon --compile "$BUILD/icon-out" --output-format human-readable-text \
+    # Percorsi assoluti: actool lavora in un servizio condiviso, che può avere la cartella di un'altra build aperta insieme.
+    if "$ACTOOL" "$PWD/Resources/Icon/WhatsGoingOn.icon" --compile "$PWD/$BUILD/icon-out" --output-format human-readable-text \
          --notices --warnings --platform macosx --target-device mac --minimum-deployment-target 14.0 \
          --app-icon WhatsGoingOn --include-all-app-icons --development-region en \
-         --output-partial-info-plist "$BUILD/icon-partial.plist" >"$BUILD/actool.log" 2>&1 \
+         --output-partial-info-plist "$PWD/$BUILD/icon-partial.plist" >"$BUILD/actool.log" 2>&1 \
        && [ -f "$BUILD/icon-out/Assets.car" ]; then
       ICON_NAME=$(/usr/bin/plutil -extract CFBundleIconName raw "$BUILD/icon-partial.plist" 2>/dev/null || echo WhatsGoingOn)
       cp "$BUILD/icon-out/Assets.car" "$APP/Contents/Resources/"

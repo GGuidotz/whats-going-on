@@ -16,6 +16,8 @@ final class AppModel: ObservableObject {
     let updater: Updater
     /// Mole (Attrezzi): vive con l'app, così un comando avviato finisce anche se chiudi la finestra.
     let mole = MoleRunner()
+    /// Modem o ripetitore (Attrezzi › Wi-Fi, riga Rete, barra): spento finché nessuno guarda.
+    let wifi = WiFiModel()
     @Published var settingsTab: SettingsTab = .general
     /// Apre il pannello della barra (lo imposta AppDelegate): la guida ci porta l'utente alla fine.
     var openPanel: (() -> Void)?
@@ -31,6 +33,7 @@ final class AppModel: ObservableObject {
     private let toolsWindow = ToolsWindowController()
     private let whatsNewWindow = WhatsNewWindowController()
     private var bag = Set<AnyCancellable>()
+    private var wifiInMenuBar: Bool
 
     var appVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
 
@@ -38,6 +41,7 @@ final class AppModel: ObservableObject {
         let prefs = Preferences()
         self.prefs = prefs
         updater = Updater(prefs: prefs)
+        wifiInMenuBar = prefs.enabledModules.contains(.wifi)
         apply()
         prefs.objectWillChange
             .sink { [unowned self] _ in Task { @MainActor in self.apply() } }
@@ -52,7 +56,10 @@ final class AppModel: ObservableObject {
     /// Schermi spenti o Mac bloccato: il motore rallenta (Sources/Core/SystemMonitor.swift).
     private func watchAway() {
         var asleep = false, locked = false
-        let update = { [weak self] in MainActor.assumeIsolated { self?.monitor.isAway = asleep || locked } }
+        let update = { [weak self] in MainActor.assumeIsolated {
+            self?.monitor.isAway = asleep || locked
+            self?.wifi.isAway = asleep || locked
+        } }
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.publisher(for: NSWorkspace.screensDidSleepNotification)
             .sink { _ in asleep = true; update() }.store(in: &bag)
@@ -143,6 +150,11 @@ final class AppModel: ObservableObject {
         needs.power = prefs.enabledModules.contains(.power)
         needs.allSensors = prefs.advanced
         monitor.needs = needs
+        // L'etichetta Wi-Fi: il permesso Localizzazione si chiede quando la accendi, non all'avvio.
+        let showsWiFi = prefs.enabledModules.contains(.wifi)
+        wifi.inMenuBar = showsWiFi
+        if showsWiFi, !wifiInMenuBar { wifi.requestPermission() }
+        wifiInMenuBar = showsWiFi
     }
 }
 

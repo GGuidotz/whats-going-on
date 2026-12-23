@@ -3,6 +3,17 @@
 English notes, same format as CHANGELOG.md (the Italian one is the reference). The app uses these when its language
 is English; versions missing here fall back to the Italian notes.
 
+## 0.10.0 · 2026-12-23
+
+Wi-Fi: whether you're on the router or the extender, and how to switch to the strongest.
+
+### New features
+- **Tools › Wi-Fi.** Which device your Mac is connected to and every access point on the same network, with band, channel and signal in plain words. Connect to the one you want, or to the strongest with one click; if that's not enough, restart Wi-Fi.
+- **Labels.** For each access point choose Router, Extender or Automatic and, if you like, a name. Your choice beats detection and is remembered. If other access points look like the same device, they're listed and you decide whether to include them.
+- **In the panel.** The Network row shows the device with its signal and, when expanded, the button to switch to the strongest. On a network cable it stays as it was.
+- **In the menu bar.** One more item, off by default: "Router", "Extender" or the name you chose. Turn it on in Settings › Menu Bar.
+- **Location permission, for Wi-Fi only.** macOS only shows access points with this permission: it's requested when you use the tab or turn on the menu bar item, never at launch. Your location isn't read; networks, addresses and names stay on your Mac.
+
 ## 0.9.0 · 2026-12-17
 
 Space: what changed, not just what takes up room.

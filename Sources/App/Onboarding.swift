@@ -106,7 +106,8 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity)
             LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
                       alignment: .leading, spacing: 10) {
-                ForEach(prefs.moduleOrder) { module in
+                // L'etichetta Wi-Fi chiede un permesso: si accende dalle impostazioni, dove c'è scritto perché.
+                ForEach(prefs.moduleOrder.filter { $0 != .wifi }) { module in
                     Toggle(isOn: Binding(
                         get: { prefs.enabledModules.contains(module) },
                         set: { if $0 { prefs.enabledModules.insert(module) } else { prefs.enabledModules.remove(module) } }
